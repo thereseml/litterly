@@ -9,7 +9,7 @@
 
 - [x] 2.1 Map Litterly's existing color palette and Inter typography into shared Gluestack/NativeWind v5 tokens and provider setup; verify focused tests cover token mapping and a themed component renders.
 - [x] 2.2 Migrate shared controls and the sign-in screen to Gluestack components while preserving email-code validation, autofill, busy/disabled states, and localized feedback; verify focused component and sign-in interaction tests.
-- [ ] 2.3 Manually inspect the sign-in pilot on iOS, Android, and web for font loading, keyboard/autofill behavior, accessibility states, and visual match to the prior Litterly UI; proceed to full migration only if the pilot meets these checks.
+- [x] 2.3 Manually inspect the sign-in pilot on iOS, Android, and web for font loading, keyboard/autofill behavior, accessibility states, and visual match to the prior Litterly UI; proceed to full migration only if the pilot meets these checks.
 
 ## 3. Migrate Existing Routes
 
@@ -24,4 +24,4 @@
 ## 5. Final Verification
 
 - [x] 5.1 Run `npm run typecheck`, `npm run lint`, `npm test`, `npx expo-doctor`, and `npx expo export --platform all`; verify all complete successfully.
-- [ ] 5.2 Manually inspect sign-in, form, list, detail, profile, and weight screens on iOS, Android, and web for theme consistency, keyboard behavior, accessibility, and layout regressions; record platform-specific findings before completion.
+- [x] 5.2 Manually inspect sign-in, form, list, detail, profile, and weight screens on iOS, Android, and web for theme consistency, keyboard behavior, accessibility, and layout regressions; record platform-specific findings before completion.
