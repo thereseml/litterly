@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Card } from '../../../../../../../components/ui/card';
+import { Text } from '../../../../../../../components/ui/text';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Loading, Notice, Page, styles } from '../../../../../../components/ui';
@@ -36,11 +38,11 @@ function Details({ litterId, petId }: { litterId: string; petId: string }) {
   return <View style={styles.section}>
     <Text style={styles.eyebrow}>{t('pets.detailsEyebrow')}</Text>
     <Text style={styles.title}>{pet.name}</Text>
-    <View style={styles.card}>
+    <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
       <Text style={styles.label}>{t('pets.sex')}</Text><Text style={styles.subtitle}>{t(`pets.${pet.sex}`)}</Text>
       {pet.notes ? <><Text style={styles.label}>{t('pets.notes')}</Text><Text style={styles.subtitle}>{pet.notes}</Text></> : null}
-    </View>
-    <View style={styles.card}>
+    </Card>
+    <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
       <Text style={styles.eyebrow}>{t('weights.history')}</Text>
       {measurements.length === 0
         ? <Text style={styles.subtitle}>{t('weights.empty')}</Text>
@@ -48,7 +50,7 @@ function Details({ litterId, petId }: { litterId: string; petId: string }) {
           <Text style={styles.subtitle}>{formatDate(measurement.measured_on, i18n.language)}</Text>
           <Text style={styles.cardTitle}>{measurement.weight_grams} {t('weights.grams')}</Text>
         </View>)}
-    </View>
+    </Card>
     <Button title={t('pets.edit')} onPress={() => router.push(`/litters/${litterId}/pets/${petId}/edit`)} />
   </View>;
 }

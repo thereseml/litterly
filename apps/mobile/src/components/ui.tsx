@@ -1,7 +1,13 @@
-import { useState, type PropsWithChildren } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { type PropsWithChildren } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { Button as GluestackButton, ButtonSpinner, ButtonText } from '../../components/ui/button';
+import { Input, InputField } from '../../components/ui/input';
+import { Text as GluestackText } from '../../components/ui/text';
+import { Textarea, TextareaInput } from '../../components/ui/textarea';
+import { Alert, AlertText } from '../../components/ui/alert';
+import { Spinner } from '../../components/ui/spinner';
 
 export const colors = {
   paper: '#FAF8F5',
@@ -58,30 +64,33 @@ export function Page({ children }: PropsWithChildren) {
 export function Button({ title, onPress, busy = false, secondary = false, disabled = false }: {
   title: string; onPress: () => void; busy?: boolean; secondary?: boolean; disabled?: boolean;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress}
-    style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 6, borderWidth: 1, borderColor: secondary ? colors.line : colors.primary, backgroundColor: secondary ? colors.white : colors.primary, alignItems: 'center', justifyContent: 'center', opacity: busy || disabled ? 0.6 : pressed ? 0.85 : 1 })}>
-    {busy ? <ActivityIndicator color={secondary ? colors.primary : colors.white} /> : <Text style={{ fontFamily: 'Inter', fontWeight: '500', fontSize: 14, color: secondary ? colors.primary : colors.white }}>{title}</Text>}
-  </Pressable>;
+  const { t } = useTranslation();
+  return <GluestackButton variant={secondary ? 'outline' : 'default'} isDisabled={disabled || busy} accessibilityLabel={title} accessibilityHint={busy ? t('common.loading') : undefined} onPress={onPress} className="w-full min-h-12">
+    {busy && <ButtonSpinner color={secondary ? colors.primary : colors.white} />}
+    <ButtonText style={{ fontFamily: 'Inter', fontWeight: '500', fontSize: 14 }}>{title}</ButtonText>
+  </GluestackButton>;
 }
 
 export function Field({ label, hint, ...props }: TextInputProps & { label: string; hint?: string }) {
-  const [focused, setFocused] = useState(false);
+  const { editable = true, multiline = false, style, ...inputProps } = props;
   return <View style={{ gap: 6 }}>
-    <Text style={styles.label}>{label}</Text>
-    <TextInput accessibilityLabel={label} placeholderTextColor={colors.subtle} {...props}
-      onFocus={(event) => { setFocused(true); props.onFocus?.(event); }}
-      onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
-      style={[{ minHeight: 48, borderWidth: 1, borderColor: focused ? colors.primary : colors.line, borderRadius: 6, backgroundColor: colors.white, paddingHorizontal: 16, paddingVertical: 10, fontFamily: 'Inter', fontSize: 15, color: colors.ink }, props.multiline && { minHeight: 120, textAlignVertical: 'top' }, props.style]} />
-    {hint ? <Text style={{ fontFamily: 'Inter', color: colors.muted, fontSize: 12, lineHeight: 18 }}>{hint}</Text> : null}
+    <GluestackText style={styles.label} className="font-sans">{label}</GluestackText>
+    {multiline ? <Textarea className="min-h-[120px] rounded-md border border-input bg-white px-3 py-2">
+      <TextareaInput {...inputProps} multiline editable={editable} accessibilityLabel={label} aria-label={label} style={style} className="font-sans text-[15px] text-foreground" />
+    </Textarea> : <Input className="min-h-12 rounded-md border border-input bg-white px-3">
+      <InputField {...inputProps} accessibilityLabel={label} aria-label={label} editable={editable} style={style} className="font-sans text-[15px] text-foreground placeholder:text-[#9A8F85]" />
+    </Input>}
+    {hint ? <GluestackText style={{ fontFamily: 'Inter', color: colors.muted, fontSize: 12, lineHeight: 18 }}>{hint}</GluestackText> : null}
   </View>;
 }
 
 export function Notice({ message, error = false }: { message: string; error?: boolean }) {
-  const tint = error ? colors.error : colors.success;
-  return <Text accessibilityRole={error ? 'alert' : 'text'} accessibilityLiveRegion="polite" style={{ padding: 14, borderRadius: 6, backgroundColor: error ? '#F9EEEE' : '#EFF5EE', color: error ? '#A95D5D' : '#5F8A5D', borderWidth: 1, borderColor: tint + '35', fontFamily: 'Inter', fontSize: 14, lineHeight: 22 }}>{message}</Text>;
+  return <Alert variant={error ? 'destructive' : 'default'} accessibilityRole={error ? 'alert' : 'text'} accessibilityLiveRegion="polite" className={error ? 'border-[#C97B7B]/30 bg-[#F9EEEE]' : 'border-[#7DA87B]/30 bg-[#EFF5EE]'}>
+    <AlertText className={error ? 'font-sans text-[#A95D5D]' : 'font-sans text-[#5F8A5D]'}>{message}</AlertText>
+  </Alert>;
 }
 
 export function Loading() {
   const { t } = useTranslation();
-  return <View style={{ flex: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.paper }}><ActivityIndicator color={colors.primary} /><Text style={styles.subtitle}>{t('common.loading')}</Text></View>;
+  return <View style={{ flex: 1, minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: colors.paper }}><Spinner color={colors.primary} /><GluestackText style={styles.subtitle}>{t('common.loading')}</GluestackText></View>;
 }

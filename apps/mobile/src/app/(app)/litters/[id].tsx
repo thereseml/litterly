@@ -1,5 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, ScrollView, View } from 'react-native';
+import { Card } from '../../../../components/ui/card';
+import { Pressable as GluestackPressable } from '../../../../components/ui/pressable';
+import { Text } from '../../../../components/ui/text';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, errorKey, type Litter, type Pet } from '../../../lib/api';
@@ -90,12 +93,12 @@ function Details({ id }: { id: string }) {
       <Text style={styles.subtitle}>{t('litters.born', { date: formatDate(litter.born_on, i18n.language) })}</Text>
       <Text style={styles.cardTitle}>{t(`litters.${litter.species}Count`, { count: litter.count })}</Text>
     </View>
-    <View style={[styles.card, { marginBottom: 24 }]}>
+    <Card className="mb-6 gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
       <Text style={styles.eyebrow}>{t('litters.parents')}</Text>
       <Text style={styles.label}>{t('litters.mother')}</Text><Text style={styles.subtitle}>{litter.mother_name || t('litters.noParent')}</Text>
       <Text style={styles.label}>{t('litters.father')}</Text><Text style={styles.subtitle}>{litter.father_name || t('litters.noParent')}</Text>
-    </View>
-    {!!litter.notes && <View style={styles.card}><Text style={styles.eyebrow}>{t('litters.notes')}</Text><Text style={styles.subtitle}>{litter.notes}</Text></View>}
+    </Card>
+    {!!litter.notes && <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm"><Text style={styles.eyebrow}>{t('litters.notes')}</Text><Text style={styles.subtitle}>{litter.notes}</Text></Card>}
     <View style={[styles.section, { marginTop: 24 }]}>
       <View style={styles.row}>
         <View style={{ flex: 1, gap: 4 }}>
@@ -103,9 +106,9 @@ function Details({ id }: { id: string }) {
           <Text style={styles.cardTitle}>{t('pets.registeredCount', { registered: pets.length, total: litter.count, kind: t(litter.species === 'cat' ? 'pets.kittens' : 'pets.puppies').toLocaleLowerCase() })}</Text>
         </View>
       </View>
-      {pets.length === 0 ? <Text style={styles.subtitle}>{t('pets.empty')}</Text> : pets.map((pet) => <Pressable key={pet.id} accessibilityRole="button" onPress={() => router.push(`/litters/${litter.id}/pets/${pet.id}`)} style={({ pressed }) => [styles.card, { opacity: pressed ? 0.75 : 1 }]}>
-        <View style={styles.row}><Text style={styles.cardTitle}>{pet.name}</Text><Text style={styles.label}>{t(`pets.${pet.sex}`)}</Text></View>
-      </Pressable>)}
+      {pets.length === 0 ? <Text style={styles.subtitle}>{t('pets.empty')}</Text> : pets.map((pet) => <GluestackPressable key={pet.id} accessibilityRole="button" accessibilityLabel={pet.name} onPress={() => router.push(`/litters/${litter.id}/pets/${pet.id}`)} className="rounded-[10px] active:opacity-75">
+        <Card className="rounded-[10px] border border-border bg-card p-5 shadow-sm"><View style={styles.row}><Text style={styles.cardTitle}>{pet.name}</Text><Text style={styles.label}>{t(`pets.${pet.sex}`)}</Text></View></Card>
+      </GluestackPressable>)}
       <Button title={t('pets.addButton', { kind: t(litter.species === 'cat' ? 'pets.kittens' : 'pets.puppies').toLocaleLowerCase() })} onPress={() => router.push(`/litters/${litter.id}/pets/new`)} />
       {pets.length > 0 && <Button title={t('weights.addButton')} secondary onPress={openWeightModal} />}
     </View>
@@ -118,19 +121,19 @@ function Details({ id }: { id: string }) {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
             <View style={styles.row}>
               <Text style={styles.title}>{t('weights.modalTitle')}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} disabled={weightBusy} onPress={closeWeightModal} hitSlop={10}>
+              <GluestackPressable accessibilityRole="button" accessibilityLabel={t('common.close')} disabled={weightBusy} onPress={closeWeightModal} hitSlop={10}>
                 <Text style={[styles.label, { color: colors.primary }]}>{t('common.close')}</Text>
-              </Pressable>
+              </GluestackPressable>
             </View>
             <Text style={styles.subtitle}>{t('weights.modalIntro')}</Text>
             <Field label={`${t('weights.date')} *`} value={weightDate} onChangeText={(value) => { setWeightDate(value); setWeightError(''); }} placeholder="ÅÅÅÅ-MM-DD" editable={!weightBusy} />
-            {pets.map((pet, index) => <View key={pet.id} style={[styles.card, { padding: 14 }]}>
+            {pets.map((pet, index) => <Card key={pet.id} className="gap-3 rounded-[10px] border border-border bg-card p-3">
               <Text style={styles.cardTitle}>{pet.name}</Text>
               <Field label={`${pet.name} · ${t('weights.value')} (${t('weights.grams')})`} value={weightDrafts[index]?.value ?? ''} onChangeText={(value) => {
                 setWeightDrafts((current) => current.map((draft) => draft.pet_id === pet.id ? { ...draft, value } : draft));
                 setWeightError('');
               }} keyboardType="number-pad" inputMode="numeric" editable={!weightBusy} />
-            </View>)}
+            </Card>)}
             {!!weightError && <Notice error message={t(weightError)} />}
             <Button title={t('weights.save')} busy={weightBusy} onPress={saveWeights} />
             <Button title={t('common.cancel')} secondary disabled={weightBusy} onPress={closeWeightModal} />
