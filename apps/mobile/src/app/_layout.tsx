@@ -7,7 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { configured } from '../lib/supabase';
 import { colors, Loading, Notice, Page, styles } from '../components/ui';
-import { Text } from 'react-native';
+import { Text } from '../../components/ui/text';
+
+import { GluestackUIProvider } from '../../components/ui/gluestack-ui-provider';
+import '../../global.css';
 
 function Navigator() {
   const { session, loading } = useAuth();
@@ -26,5 +29,5 @@ function Navigator() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter: require('../../assets/fonts/Inter.ttf') });
-  return <SafeAreaProvider><StatusBar style="dark" />{fontsLoaded || fontError ? <AuthProvider><Navigator /></AuthProvider> : <Loading />}</SafeAreaProvider>;
+  return <SafeAreaProvider><GluestackUIProvider mode="light"><StatusBar style="dark" />{fontsLoaded || fontError ? <AuthProvider><Navigator /></AuthProvider> : <Loading />}</GluestackUIProvider></SafeAreaProvider>;
 }

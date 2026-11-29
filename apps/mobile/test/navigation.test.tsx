@@ -4,8 +4,12 @@ import type { ComponentType } from 'react';
 import { Text } from 'react-native';
 import AppLayout from '../src/app/(app)/_layout';
 import ProfileScreen from '../src/app/(app)/profile';
+import LitterList from '../src/app/(app)/index';
+import NewLitter from '../src/app/(app)/litters/new';
 import LitterDetails from '../src/app/(app)/litters/[id]';
 import PetDetails from '../src/app/(app)/litters/[id]/pets/[petId]/index';
+import AddPets from '../src/app/(app)/litters/[id]/pets/new';
+import EditPet from '../src/app/(app)/litters/[id]/pets/[petId]/edit';
 
 const mockSignOut = jest.fn();
 const mockApi = jest.fn();
@@ -31,12 +35,12 @@ const EmptyRoute = () => null;
 
 const routes: Record<string, ComponentType> = {
   '(app)/_layout': AppLayout,
-  '(app)/index': () => <Text>Litter list</Text>,
-  '(app)/litters/new': EmptyRoute,
+  '(app)/index': LitterList,
+  '(app)/litters/new': NewLitter,
   '(app)/litters/[id]': () => <Text>Litter details</Text>,
-  '(app)/litters/[id]/pets/new': EmptyRoute,
+  '(app)/litters/[id]/pets/new': AddPets,
   '(app)/litters/[id]/pets/[petId]/index': EmptyRoute,
-  '(app)/litters/[id]/pets/[petId]/edit': EmptyRoute,
+  '(app)/litters/[id]/pets/[petId]/edit': EditPet,
   '(app)/profile': ProfileScreen,
   'sign-in': () => <Text>Sign in</Text>,
 };
@@ -44,6 +48,11 @@ const routes: Record<string, ComponentType> = {
 const weightRoutes = {
   ...routes,
   '(app)/litters/[id]': LitterDetails,
+  '(app)/litters/[id]/pets/[petId]/index': PetDetails,
+};
+
+const petRoutes = {
+  ...routes,
   '(app)/litters/[id]/pets/[petId]/index': PetDetails,
 };
 
@@ -80,6 +89,62 @@ test('saves the optional kennel name using a mocked signed-in session', async ()
 
   expect(mockApi).toHaveBeenCalledWith('/profile', { kennel_name: 'Solsken' }, 'PATCH');
   expect(await screen.findByText('profile.saved')).toBeOnTheScreen();
+});
+
+test('registers a pet with Gluestack fields and sex selection', async () => {
+  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 1, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null };
+  mockApi.mockImplementation((path: string) => path.endsWith('/pets')
+    ? Promise.resolve({ pets: [] }) : Promise.resolve({ litter }));
+  await renderRouter(routes, { initialUrl: '/litters/litter-id/pets/new' });
+  await screen.findByLabelText('pets.name *');
+  await fireEvent.changeText(screen.getByLabelText('pets.name *'), 'Kattunge Sol');
+  await fireEvent.press(screen.getByRole('radio', { name: 'pets.male' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'pets.saveCount' }));
+
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters/litter-id/pets', {
+    pets: [{ name: 'Kattunge Sol', sex: 'male', notes: null }],
+  }));
+});
+
+test('edits a pet with Gluestack controls and preserves the patch payload', async () => {
+  const pet = { id: 'pet-id', litter_id: 'litter-id', name: 'Kattunge Sol', sex: 'female', notes: null, created_at: '2024-03-01T00:00:00Z', updated_at: '2024-03-01T00:00:00Z' };
+  mockApi.mockImplementation((path: string) => path.endsWith('/weight-measurements')
+    ? Promise.resolve({ measurements: [] }) : Promise.resolve({ pet }));
+  await renderRouter(petRoutes, { initialUrl: '/litters/litter-id/pets/pet-id/edit' });
+  await screen.findByLabelText('pets.name *');
+  await fireEvent.changeText(screen.getByLabelText('pets.name *'), 'Sol');
+  await fireEvent.press(screen.getByRole('radio', { name: 'pets.male' }));
+  await fireEvent.changeText(screen.getByLabelText('pets.notes (common.optional)'), 'Växer fint');
+  await fireEvent.press(screen.getByRole('button', { name: 'pets.save' }));
+
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters/litter-id/pets/pet-id', {
+    name: 'Sol', sex: 'male', notes: 'Växer fint',
+  }, 'PATCH'));
+});
+
+test('opens a litter from its Gluestack card', async () => {
+  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null };
+  mockApi.mockResolvedValue({ litters: [litter] });
+  await renderRouter(routes, { initialUrl: '/' });
+  await screen.findByText('Vårkullen');
+  await fireEvent.press(screen.getByRole('button', { name: 'Vårkullen' }));
+
+  expect(screen).toHavePathname('/litters/litter-id');
+});
+
+test('creates a litter using the Gluestack fields and species choice', async () => {
+  mockApi.mockResolvedValue({ litter: { id: 'litter-id' } });
+  await renderRouter(routes, { initialUrl: '/litters/new' });
+  await fireEvent.press(screen.getByRole('radio', { name: 'litters.dog' }));
+  await fireEvent.changeText(screen.getByLabelText('litters.name *'), 'Sommarkullen');
+  await fireEvent.changeText(screen.getByLabelText('litters.bornOn *'), '2024-06-01');
+  await fireEvent.changeText(screen.getByLabelText('litters.count *'), '2');
+  await fireEvent.press(screen.getByRole('button', { name: 'common.save' }));
+
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters', {
+    species: 'dog', name: 'Sommarkullen', born_on: '2024-06-01', count: 2,
+    mother_name: null, father_name: null, notes: null,
+  }));
 });
 
 test('records only entered weights from the shared-date litter modal', async () => {

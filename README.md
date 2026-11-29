@@ -13,7 +13,7 @@ Expo / React Native app
                                          |-- User-scoped queries --> Supabase Postgres
 ```
 
-- `apps/mobile`: Expo SDK 58, TypeScript, Expo Router, and Swedish translations.
+- `apps/mobile`: Expo SDK 58, TypeScript, Expo Router, Gluestack UI v5, NativeWind v5, Tailwind CSS v4, and Swedish translations. Gluestack components are copied into `apps/mobile/components/ui` and themed with Litterly's palette and Inter typography.
 - `apps/api`: a small Fastify TypeScript API. Verifies access tokens with Supabase Auth, validates requests, derives ownership from the authenticated user, and accesses the database with that user's token.
 - The hosted Supabase project provides authentication and Postgres. Its schema, Row Level Security policies, and email templates are managed in the Supabase dashboard rather than in this repository.
 
@@ -35,6 +35,10 @@ Run from the repository root:
 ```sh
 npm install
 ```
+
+The Gluestack UI v5/NativeWind v5 release-candidate peer ranges currently require the root `.npmrc` setting `legacy-peer-deps=true`. NativeWind and React Native CSS versions are pinned in `apps/mobile/package.json`; do not remove the setting or change those pins until the upstream peer ranges are compatible and clean installs have been verified.
+
+The app uses Tailwind classes through NativeWind v5. Theme color tokens are defined in `apps/mobile/global.css`, while copied component source is owned and customized in `apps/mobile/components/ui`. Use the Gluestack CLI to add additional components; review its generated Metro, Babel, CSS, and entry changes rather than rerunning initialization over existing configuration.
 
 Create `apps/api/.env` and `apps/mobile/.env` using their `.env.example` files. These files are ignored by Git. Set the Supabase URL to `https://blnxhqyweeutxqmggoph.supabase.co` and use that project's publishable key. The Fastify API runs locally at `http://localhost:3001` during development:
 

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Card } from '../../../components/ui/card';
+import { Text } from '../../../components/ui/text';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Field, Loading, Notice, Page, styles } from '../../components/ui';
@@ -87,12 +89,14 @@ export default function Profile() {
       <Notice error message={t(error)} />
       <Button title={t('common.retry')} onPress={() => setRevision(revision + 1)} secondary />
     </View> : <View style={styles.section}>
+      <Card className="gap-4 rounded-[10px] border border-border bg-card p-5 shadow-sm">
       <Field label={t('profile.email')} value={session?.user.email ?? ''} editable={false} keyboardType="email-address" />
       {!kennelName && <Text style={styles.subtitle}>{t('profile.empty')}</Text>}
       <Field label={t('profile.kennelName')} value={kennelName} onChangeText={(value) => { setKennelName(value); setSaved(false); }} maxLength={101} editable={!saving && !signingOut} returnKeyType="done" />
       {!!error && <Notice error message={t(error)} />}
       {saved && <Notice message={t('profile.saved')} />}
       <Button title={t('profile.save')} onPress={save} busy={saving} disabled={signingOut} />
+      </Card>
     </View>}
     <View style={{ marginTop: 8 }}>
       <Button title={t('common.signOut')} onPress={signOut} busy={signingOut} secondary disabled={loading || saving} />

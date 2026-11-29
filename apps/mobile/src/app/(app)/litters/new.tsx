@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Card } from '../../../../components/ui/card';
+import { Pressable } from '../../../../components/ui/pressable';
+import { Text } from '../../../../components/ui/text';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, errorKey, type Litter, type LitterInput } from '../../../lib/api';
@@ -35,10 +38,10 @@ export default function NewLitter() {
     <Text style={styles.title}>{t('litters.formTitle')}</Text>
     <Text style={styles.subtitle}>{t('litters.formIntro')}</Text>
     <Text style={{ fontFamily: 'Inter', color: colors.muted, fontSize: 12 }}>{t('common.required')}</Text>
-  </View><View style={[styles.card, styles.section]}>
+  </View><Card className="mb-6 gap-4 rounded-[10px] border border-border bg-card p-5 shadow-sm">
     <Text style={styles.label}>{t('litters.species')} *</Text>
     <View style={{ flexDirection: 'row', gap: 12 }}>
-      {(['cat', 'dog'] as const).map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: species === value, disabled: busy }} disabled={busy} onPress={() => setSpecies(value)} style={{ flex: 1, minHeight: 48, padding: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: species === value ? colors.primary : colors.line, backgroundColor: species === value ? '#F3EEE8' : colors.white }}><Text style={[styles.label, { color: species === value ? colors.primary : colors.muted }]}>{t(`litters.${value}`)}</Text></Pressable>)}
+      {(['cat', 'dog'] as const).map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: species === value, disabled: busy }} disabled={busy} onPress={() => setSpecies(value)} className={`min-h-12 flex-1 items-center justify-center rounded-md border p-3 ${species === value ? 'border-primary bg-[#F3EEE8]' : 'border-border bg-card'}`}><Text style={[styles.label, { color: species === value ? colors.primary : colors.muted }]}>{t(`litters.${value}`)}</Text></Pressable>)}
     </View>
     <Field label={`${t('litters.name')} *`} value={name} onChangeText={setName} placeholder={t('litters.namePlaceholder')} maxLength={100} editable={!busy} />
     <Field label={`${t('litters.bornOn')} *`} value={bornOn} onChangeText={setBornOn} placeholder={t('litters.dateHint')} hint={t('litters.dateHint')} maxLength={10} autoCapitalize="none" keyboardType="numbers-and-punctuation" editable={!busy} />
@@ -48,5 +51,5 @@ export default function NewLitter() {
     <Field label={`${t('litters.notes')} (${t('common.optional')})`} value={notes} onChangeText={setNotes} placeholder={t('litters.notesPlaceholder')} maxLength={2000} multiline editable={!busy} />
     {!!error && <Notice error message={t(error)} />}
     <Button title={t('common.save')} busy={busy} onPress={save} />
-  </View></Page>;
+  </Card></Page>;
 }

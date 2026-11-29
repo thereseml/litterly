@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Button as GluestackButton, ButtonText as GluestackButtonText } from '../../../../../../components/ui/button';
+import { Card } from '../../../../../../components/ui/card';
+import { Pressable } from '../../../../../../components/ui/pressable';
+import { Text } from '../../../../../../components/ui/text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, colors, Field, Loading, Notice, Page, styles } from '../../../../../components/ui';
@@ -72,17 +76,17 @@ function BulkForm({ litterId }: { litterId: string }) {
       <Text style={styles.subtitle}>{t('pets.addIntro', { count: drafts.length, registered, total: litter.count })}</Text>
       <Text style={{ fontFamily: 'Inter', color: colors.muted, fontSize: 12 }}>{t('common.required')}</Text>
     </View>
-    {drafts.map((draft, index) => <View key={index} style={[styles.card, styles.section]}>
+    {drafts.map((draft, index) => <Card key={index} className="mb-6 gap-4 rounded-[10px] border border-border bg-card p-5 shadow-sm">
       <View style={styles.row}><Text style={styles.eyebrow}>{t('pets.animalNumber', { number: index + 1 })}</Text>
-        {drafts.length > 1 && <Pressable accessibilityRole="button" accessibilityLabel={t('pets.remove')} disabled={busy} onPress={() => setDrafts((current) => current.filter((_, position) => position !== index))}><Text style={{ color: colors.primary, fontFamily: 'Inter', fontSize: 14 }}>{t('pets.remove')}</Text></Pressable>}
+        {drafts.length > 1 && <GluestackButton variant="ghost" size="sm" accessibilityLabel={t('pets.remove')} isDisabled={busy} onPress={() => setDrafts((current) => current.filter((_, position) => position !== index))} className="h-auto min-h-8 px-1"><GluestackButtonText style={{ color: colors.primary }}>{t('pets.remove')}</GluestackButtonText></GluestackButton>}
       </View>
       <Field label={`${t('pets.name')} *`} value={draft.name} onChangeText={(name) => change(index, { name })} maxLength={100} editable={!busy} />
       <Text style={styles.label}>{t('pets.sex')} *</Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {(['female', 'male'] as const).map((sex) => <Pressable key={sex} accessibilityRole="radio" accessibilityState={{ checked: draft.sex === sex, disabled: busy }} disabled={busy} onPress={() => change(index, { sex })} style={{ flex: 1, minHeight: 48, padding: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: draft.sex === sex ? colors.primary : colors.line, backgroundColor: draft.sex === sex ? '#F3EEE8' : colors.white }}><Text style={[styles.label, { color: draft.sex === sex ? colors.primary : colors.muted }]}>{t(`pets.${sex}`)}</Text></Pressable>)}
+        {(['female', 'male'] as const).map((sex) => <Pressable key={sex} accessibilityRole="radio" accessibilityState={{ checked: draft.sex === sex, disabled: busy }} disabled={busy} onPress={() => change(index, { sex })} className={`min-h-12 flex-1 items-center justify-center rounded-md border p-3 ${draft.sex === sex ? 'border-primary bg-[#F3EEE8]' : 'border-border bg-card'}`}><Text style={[styles.label, { color: draft.sex === sex ? colors.primary : colors.muted }]}>{t(`pets.${sex}`)}</Text></Pressable>)}
       </View>
       <Field label={`${t('pets.notes')} (${t('common.optional')})`} value={draft.notes} onChangeText={(notes) => change(index, { notes })} maxLength={2000} multiline editable={!busy} />
-    </View>)}
+    </Card>)}
     {drafts.length < 30 && <Button title={t('pets.addAnother')} secondary disabled={busy} onPress={() => setDrafts((current) => [...current, { name: suggestedPetName(litter.species, registered + current.length + 1), sex: '', notes: '' }])} />}
     {!!error && <View style={{ marginTop: 16 }}><Notice error message={t(error)} /></View>}
     <View style={{ marginTop: 16 }}><Button title={t('pets.saveCount', { count: drafts.length, kind: t(plural).toLocaleLowerCase() })} busy={busy} disabled={drafts.length === 0} onPress={save} /></View>

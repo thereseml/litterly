@@ -1,0 +1,53 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+@import "nativewind/theme";
+
+@layer theme {
+  :root {
+    --primary: 139 115 85;
+    --primary-foreground: 255 255 255;
+    --card: 255 255 255;
+    --secondary: 212 196 181;
+    --secondary-foreground: 61 54 50;
+    --background: 250 248 245;
+    --popover: 255 255 255;
+    --popover-foreground: 61 54 50;
+    --muted: 232 221 211;
+    --muted-foreground: 107 96 88;
+    --destructive: 201 123 123;
+    --foreground: 61 54 50;
+    --border: 232 226 220;
+    --input: 232 226 220;
+    --ring: 139 115 85;
+    --accent: 232 221 211;
+    --accent-foreground: 107 83 68;
+    --success: 125 168 123;
+    --warning: 212 165 116;
+    --info: 123 168 201;
+  }
+}
+
+@theme inline {
+  --color-primary: rgb(var(--primary));
+  --color-primary-foreground: rgb(var(--primary-foreground));
+  --color-card: rgb(var(--card));
+  --color-secondary: rgb(var(--secondary));
+  --color-secondary-foreground: rgb(var(--secondary-foreground));
+  --color-background: rgb(var(--background));
+  --color-popover: rgb(var(--popover));
+  --color-popover-foreground: rgb(var(--popover-foreground));
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted-foreground));
+  --color-destructive: rgb(var(--destructive));
+  --color-foreground: rgb(var(--foreground));
+  --color-border: rgb(var(--border));
+  --color-input: rgb(var(--input));
+  --color-ring: rgb(var(--ring));
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--accent-foreground));
+  --color-success: rgb(var(--success));
+  --color-warning: rgb(var(--warning));
+  --color-info: rgb(var(--info));
+  --font-sans: 'Inter';
+}
