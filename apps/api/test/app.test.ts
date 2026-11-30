@@ -11,7 +11,7 @@ const headers = { authorization: 'Bearer test-token' };
 const input = { species: 'cat', name: 'Spring litter', born_on: '2024-02-29', count: 4 };
 const row: Litter = {
   ...input, species: 'cat', id, owner_id: owner, created_at: '2024-03-01T00:00:00Z',
-  mother_name: null, father_name: null, notes: null,
+  mother_name: null, father_name: null, notes: null, status: 'active',
 };
 const petId = '44444444-4444-4444-8444-444444444444';
 const petRow: Pet = { id: petId, litter_id: id, name: 'Kattunge 1', sex: 'female', notes: null, created_at: '2024-03-01T00:00:00Z', updated_at: '2024-03-01T00:00:00Z' };
@@ -63,13 +63,14 @@ async function fixture(t: TestContext, options: FakeOptions = {}) {
           },
         },
         from(table: string) {
-          assert.ok(table === 'litters' || table === 'pets' || table === 'pet_weight_measurements' || table === 'breeder_profiles');
+          assert.ok(table === 'litters' || table === 'pets' || table === 'pet_weight_measurements' || table === 'pet_weight_measurements_dashboard' || table === 'breeder_profiles');
           const filters: [string, unknown][] = [];
           const included: [string, unknown[]][] = [];
           const orderings: [string, boolean][] = [];
           let single = false;
           let values: Record<string, unknown> | Record<string, unknown>[] | undefined;
           let action: 'insert' | 'update' | 'upsert' | undefined;
+          let range: [number, number] | undefined;
           const query = {
             select(...args: unknown[]) { calls.push({ method: 'select', args }); return query; },
             eq(key: string, value: unknown) { filters.push([key, value]); calls.push({ method: 'eq', args: [key, value] }); return query; },
@@ -80,6 +81,7 @@ async function fixture(t: TestContext, options: FakeOptions = {}) {
               return query;
             },
             limit(...args: unknown[]) { calls.push({ method: 'limit', args }); return query; },
+            range(start: number, end: number) { range = [start, end]; calls.push({ method: 'range', args: [start, end] }); return query; },
             insert(value: Record<string, unknown> | Record<string, unknown>[]) {
               values = value; action = 'insert';
               const list = Array.isArray(value) ? value : [value];
@@ -88,7 +90,7 @@ async function fixture(t: TestContext, options: FakeOptions = {}) {
               else if (table === 'pet_weight_measurements') weightInserted.push(list);
               return query;
             },
-            update(value: Record<string, unknown>) { values = value; action = 'update'; return query; },
+            update(value: Record<string, unknown>) { values = value; action = 'update'; calls.push({ method: 'update', args: [value] }); return query; },
             upsert(value: Record<string, unknown>) { values = value; action = 'upsert'; profileUpserts.push(value); return query; },
             single() { single = true; return query; },
             maybeSingle() { single = true; return query; },
@@ -96,7 +98,7 @@ async function fixture(t: TestContext, options: FakeOptions = {}) {
               if (options.dbThrows) return Promise.reject(new Error('secret database details')).then(resolve, reject);
               const source: Record<string, unknown>[] = table === 'litters' ? (options.rows ?? [row])
                 : table === 'pets' ? (options.petRows ?? [petRow])
-                : table === 'pet_weight_measurements' ? (options.weightRows ?? [])
+                : table === 'pet_weight_measurements' || table === 'pet_weight_measurements_dashboard' ? (options.weightRows ?? [])
                 : (profileExists ? [profileData] : []);
               const rows = source.filter((item) => filters.every(([key, value]) => item[key as keyof typeof item] === value))
                 .filter((item) => included.every(([key, values]) => values.includes(item[key as keyof typeof item])))
@@ -115,6 +117,7 @@ async function fixture(t: TestContext, options: FakeOptions = {}) {
                 profileData = { ...(profileExists ? profileData : { user_id: owner, kennel_name: null }), ...(values as Record<string, unknown>) };
                 profileExists = true;
               }
+              const selectedRows = range ? rows.slice(range[0], range[1] + 1) : rows;
               const resultRows = action === 'insert'
                 ? table === 'litters' && !Array.isArray(values) ? [{ ...row, ...values }]
                   : (Array.isArray(values) ? values : []).map((value, index) => table === 'pet_weight_measurements'
@@ -122,7 +125,7 @@ async function fixture(t: TestContext, options: FakeOptions = {}) {
                     : { ...petRow, ...value, id: `created-${index}` })
                 : action === 'update' ? rows.map((item) => ({ ...item, ...(values as Record<string, unknown>) }))
                 : action === 'upsert' ? [profileData]
-                : rows;
+                : selectedRows;
               const projectedRows = table === 'breeder_profiles'
                 ? resultRows.map((item) => {
                   const profile = item as Record<string, unknown>;
@@ -154,7 +157,7 @@ test('health is public and does not construct an authenticated client', async (t
 
 test('all litter endpoints require a bearer token', async (t) => {
   const { app, clientCount } = await fixture(t);
-  for (const [method, url] of [['GET', '/litters'], ['POST', '/litters'], ['GET', `/litters/${id}`]] as const) {
+  for (const [method, url] of [['GET', '/litters'], ['GET', '/dashboard'], ['POST', '/litters'], ['GET', `/litters/${id}`], ['PATCH', `/litters/${id}`]] as const) {
     for (const authorization of ['', 'Basic test-token', 'Bearer ', 'Bearer two tokens']) {
       const response = await app.inject({ method, url, headers: { authorization } });
       assert.equal(response.statusCode, 401);
@@ -170,6 +173,7 @@ test('all pet endpoints require a bearer token', async (t) => {
     ['GET', `/litters/${id}/pets`], ['POST', `/litters/${id}/pets`],
     ['GET', `/litters/${id}/pets/${petId}`], ['PATCH', `/litters/${id}/pets/${petId}`],
     ['POST', `/litters/${id}/weight-measurements`],
+    ['GET', `/litters/${id}/weight-measurements`],
     ['GET', `/litters/${id}/pets/${petId}/weight-measurements`],
   ] as const;
   for (const [method, url] of routes) {
@@ -279,19 +283,85 @@ test('valid century leap day and UTC today are accepted', async (t) => {
   }
 });
 
-test('list is owner-filtered, ordered newest first, and limited to 100', async (t) => {
+test('list is owner/status-filtered, ordered newest first, and returns a continuation offset', async (t) => {
   const { app, calls } = await fixture(t, { rows: [row, { ...row, owner_id: otherOwner }] });
   const response = await app.inject({ url: '/litters', headers });
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.json(), { litters: [row] });
+  assert.deepEqual(response.json(), { litters: [row], nextOffset: null });
   assert.ok(calls.some((call) => call.method === 'eq' && call.args[0] === 'owner_id' && call.args[1] === owner));
+  assert.ok(calls.some((call) => call.method === 'eq' && call.args[0] === 'status' && call.args[1] === 'active'));
   assert.ok(calls.some((call) => call.method === 'order' && call.args[0] === 'born_on' && (call.args[1] as { ascending: boolean }).ascending === false));
-  assert.ok(calls.some((call) => call.method === 'limit' && call.args[0] === 100));
+  assert.ok(calls.some((call) => call.method === 'order' && call.args[0] === 'id' && (call.args[1] as { ascending: boolean }).ascending === true));
+  assert.ok(calls.some((call) => call.method === 'range' && call.args[0] === 0 && call.args[1] === 50));
 });
 
 test('empty list is successful', async (t) => {
   const { app } = await fixture(t, { rows: [] });
-  assert.deepEqual((await app.inject({ url: '/litters', headers })).json(), { litters: [] });
+  assert.deepEqual((await app.inject({ url: '/litters', headers })).json(), { litters: [], nextOffset: null });
+});
+
+test('list validates status and pagination and returns more than 100 rows across pages', async (t) => {
+  const rows = Array.from({ length: 101 }, (_, index) => ({ ...row, id: `${index}`, status: 'archived' as const }));
+  const { app, calls } = await fixture(t, { rows });
+  const first = await app.inject({ url: '/litters?status=archived&offset=0&limit=100', headers });
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.json().litters.length, 100);
+  assert.equal(first.json().nextOffset, 100);
+  const second = await app.inject({ url: '/litters?status=archived&offset=100&limit=100', headers });
+  assert.equal(second.statusCode, 200);
+  assert.equal(second.json().litters.length, 1);
+  assert.equal(second.json().nextOffset, null);
+  assert.ok(calls.some((call) => call.method === 'eq' && call.args[0] === 'status' && call.args[1] === 'archived'));
+  for (const query of ['?status=unknown', '?offset=-1', '?limit=101', '?limit=0']) {
+    assert.equal((await app.inject({ url: `/litters${query}`, headers })).statusCode, 400);
+  }
+});
+
+test('dashboard returns active litters with batched individual trends and latest-session coverage', async (t) => {
+  const measurements = [
+    { id: 'w1', pet_id: petId, weight_grams: 120, measured_on: '2024-03-01', created_at: '2024-03-01T10:00:00Z' },
+    { id: 'w2', pet_id: petId, weight_grams: 125, measured_on: '2024-03-02', created_at: '2024-03-02T10:00:00Z' },
+  ];
+  const { app, calls } = await fixture(t, { weightRows: measurements });
+  const response = await app.inject({ url: '/dashboard', headers });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), {
+    litters: [{
+      ...row,
+      pets: [{ ...petRow, measurements }],
+      latestWeighIn: { measuredOn: '2024-03-02', measuredCount: 1, totalPets: 1 },
+    }],
+    nextOffset: null,
+  });
+  assert.ok(calls.some((call) => call.method === 'eq' && call.args[0] === 'status' && call.args[1] === 'active'));
+  assert.ok(calls.some((call) => call.method === 'in' && call.args[0] === 'litter_id' && (call.args[1] as string[]).includes(id)));
+  assert.ok(calls.some((call) => call.method === 'in' && call.args[0] === 'pet_id' && (call.args[1] as string[]).includes(petId)));
+  assert.equal(calls.filter((call) => call.method === 'select').length, 3);
+});
+
+test('dashboard returns an empty page and filters out archived or unowned litters', async (t) => {
+  const { app } = await fixture(t, { rows: [{ ...row, status: 'archived' }] });
+  assert.deepEqual((await app.inject({ url: '/dashboard', headers })).json(), { litters: [], nextOffset: null });
+  const { app: otherOwnerApp } = await fixture(t, { rows: [{ ...row, owner_id: otherOwner }] });
+  assert.deepEqual((await otherOwnerApp.inject({ url: '/dashboard', headers })).json(), { litters: [], nextOffset: null });
+});
+
+test('dashboard pages through large offspring and chart batches', async (t) => {
+  const petRows = Array.from({ length: 501 }, (_, index) => ({
+    ...petRow, id: `pet-${index}`, name: `Pet ${index}`, added_order: index,
+  }));
+  const weightRows = petRows.map((pet, index) => ({
+    id: `weight-${index}`, pet_id: pet.id, weight_grams: 100 + index,
+    measured_on: '2024-03-02', created_at: '2024-03-02T10:00:00Z',
+  }));
+  const { app, calls } = await fixture(t, { petRows, weightRows });
+  const response = await app.inject({ url: '/dashboard?limit=1', headers });
+  assert.equal(response.statusCode, 200);
+  const dashboardLitter = response.json().litters[0];
+  assert.equal(dashboardLitter.pets.length, 501);
+  assert.equal(dashboardLitter.pets.reduce((total: number, pet: { measurements: unknown[] }) => total + pet.measurements.length, 0), 501);
+  assert.equal(dashboardLitter.latestWeighIn.measuredCount, 501);
+  assert.ok(calls.filter((call) => call.method === 'range').some((call) => call.args[0] === 500 && call.args[1] === 999));
 });
 
 test('detail returns owned row, hides other owners, and validates UUID', async (t) => {
@@ -305,6 +375,29 @@ test('detail returns owned row, hides other owners, and validates UUID', async (
     const response = await isolated.inject({ url: `/litters/${id}`, headers });
     assert.equal(response.statusCode, 404);
     assert.deepEqual(response.json(), { error: { code: 'NOT_FOUND' } });
+  }
+});
+
+test('litter status can be archived or reactivated only by its owner', async (t) => {
+  const { app, calls } = await fixture(t);
+  const archived = await app.inject({ method: 'PATCH', url: `/litters/${id}`, headers, payload: { status: 'archived' } });
+  assert.equal(archived.statusCode, 200);
+  assert.equal(archived.json().litter.status, 'archived');
+  assert.ok(calls.some((call) => call.method === 'update' && (call.args[0] as { status: string }).status === 'archived'));
+  assert.ok(calls.some((call) => call.method === 'eq' && call.args[0] === 'owner_id' && call.args[1] === owner));
+
+  const reactivated = await app.inject({ method: 'PATCH', url: `/litters/${id}`, headers, payload: { status: 'active' } });
+  assert.equal(reactivated.statusCode, 200);
+  assert.equal(reactivated.json().litter.status, 'active');
+  for (const payload of [{ status: 'deleted' }, { status: 'active', owner_id: otherOwner }, {}]) {
+    assert.equal((await app.inject({ method: 'PATCH', url: `/litters/${id}`, headers, payload })).statusCode, 400);
+  }
+  assert.equal((await app.inject({ method: 'PATCH', url: '/litters/not-a-uuid', headers, payload: { status: 'archived' } })).statusCode, 400);
+
+  for (const rows of [[], [{ ...row, owner_id: otherOwner }]]) {
+    const { app: isolated } = await fixture(t, { rows });
+    const response = await isolated.inject({ method: 'PATCH', url: `/litters/${id}`, headers, payload: { status: 'archived' } });
+    assert.equal(response.statusCode, 404);
   }
 });
 
@@ -357,7 +450,7 @@ test('weight batch rejects invalid dates, weights, IDs, and unsupported fields b
   const { app, weightInserted } = await fixture(t);
   const valid = { measured_on: '2024-03-02', measurements: [{ pet_id: petId, weight_grams: 125 }] };
   const invalid = [
-    { ...valid, measured_on: '2024-02-30' }, { ...valid, measured_on: '0000-01-01' },
+    { ...valid, measured_on: '2024-02-30' }, { ...valid, measured_on: '2024-02-28' }, { ...valid, measured_on: '0000-01-01' },
     { ...valid, measured_on: '9999-12-31' }, { ...valid, measurements: [] },
     { ...valid, measurements: [{ pet_id: petId, weight_grams: 0 }] },
     { ...valid, measurements: [{ pet_id: petId, weight_grams: -1 }] },
@@ -372,6 +465,16 @@ test('weight batch rejects invalid dates, weights, IDs, and unsupported fields b
     assert.deepEqual(response.json(), { error: { code: 'VALIDATION_ERROR' } });
   }
   assert.equal(weightInserted.length, 0);
+});
+
+test('weight batches dated on the litter birth date are accepted', async (t) => {
+  const { app, weightInserted } = await fixture(t);
+  const response = await app.inject({
+    method: 'POST', url: `/litters/${id}/weight-measurements`, headers,
+    payload: { measured_on: row.born_on, measurements: [{ pet_id: petId, weight_grams: 125 }] },
+  });
+  assert.equal(response.statusCode, 201);
+  assert.equal(weightInserted[0][0].measured_on, row.born_on);
 });
 
 test('weight batch hides unowned litters and offspring outside the requested litter', async (t) => {
@@ -409,6 +512,39 @@ test('weight history is pet-scoped and ordered by measurement date and creation 
   const { app: otherLitter } = await fixture(t, { rows: [] });
   assert.equal((await otherLitter.inject({ url: `/litters/${id}/pets/${petId}/weight-measurements`, headers })).statusCode, 404);
   assert.equal((await app.inject({ url: `/litters/${id}/pets/not-a-uuid/weight-measurements`, headers })).statusCode, 400);
+});
+
+test('litter weight history is owner-scoped and batch-loads all offspring measurements', async (t) => {
+  const measurements = [
+    { id: 'w1', pet_id: petId, weight_grams: 120, measured_on: '2024-03-01', created_at: '2024-03-01T10:00:00Z' },
+    { id: 'w2', pet_id: petId, weight_grams: 125, measured_on: '2024-03-02', created_at: '2024-03-02T10:00:00Z' },
+  ];
+  const { app, calls } = await fixture(t, { weightRows: measurements });
+  const response = await app.inject({ url: `/litters/${id}/weight-measurements`, headers });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), { measurements });
+  assert.ok(calls.some((call) => call.method === 'in' && call.args[0] === 'pet_id' && (call.args[1] as string[]).includes(petId)));
+
+  const { app: otherOwnerApp } = await fixture(t, { rows: [{ ...row, owner_id: otherOwner }] });
+  assert.equal((await otherOwnerApp.inject({ url: `/litters/${id}/weight-measurements`, headers })).statusCode, 404);
+  const { app: missingLitterApp } = await fixture(t, { rows: [] });
+  assert.equal((await missingLitterApp.inject({ url: `/litters/${id}/weight-measurements`, headers })).statusCode, 404);
+  assert.equal((await app.inject({ url: '/litters/not-a-uuid/weight-measurements', headers })).statusCode, 400);
+});
+
+test('litter and offspring histories page through more than 500 measurements', async (t) => {
+  const measurements = Array.from({ length: 501 }, (_, index) => ({
+    id: `weight-${index}`, pet_id: petId, weight_grams: 100 + index,
+    measured_on: '2024-03-02', created_at: `2024-03-02T10:${String(index % 60).padStart(2, '0')}:00Z`,
+  }));
+  const { app, calls } = await fixture(t, { weightRows: measurements });
+  const litterHistory = await app.inject({ url: `/litters/${id}/weight-measurements`, headers });
+  assert.equal(litterHistory.statusCode, 200);
+  assert.equal(litterHistory.json().measurements.length, 501);
+  const petHistory = await app.inject({ url: `/litters/${id}/pets/${petId}/weight-measurements`, headers });
+  assert.equal(petHistory.statusCode, 200);
+  assert.equal(petHistory.json().measurements.length, 501);
+  assert.ok(calls.filter((call) => call.method === 'range').filter((call) => call.args[0] === 500 && call.args[1] === 999).length >= 2);
 });
 
 test('pet list and detail are litter-scoped, and patch updates only editable fields', async (t) => {

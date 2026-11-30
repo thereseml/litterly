@@ -38,7 +38,7 @@ The app SHALL let the litter owner list, view, and edit pets in that litter. An 
 
 ### Requirement: Record dated offspring weights
 
-The app SHALL let a litter owner add positive whole-number weight measurements in grams for any subset of offspring in a litter, using one shared date for each bulk entry. Each supplied weight SHALL be recorded as a separate measurement; offspring without a supplied weight SHALL remain unchanged.
+The app SHALL let a litter owner add positive whole-number weight measurements in grams for any subset of offspring in a litter, using one shared date for each bulk entry. Each supplied weight SHALL be recorded as a separate measurement; offspring without a supplied weight SHALL remain unchanged. The shared measurement date SHALL be on or after the litter's birth date and SHALL NOT be in the future.
 
 #### Scenario: Owner records weights for a subset of offspring
 
@@ -50,6 +50,17 @@ The app SHALL let a litter owner add positive whole-number weight measurements i
 
 - **WHEN** the owner submits another weight for an offspring on a date that already has a measurement
 - **THEN** the new measurement is recorded separately without replacing the earlier measurement
+
+#### Scenario: Owner records a valid weight on the litter's birth date
+
+- **WHEN** the owner submits a positive whole-number weight dated on or after the litter's birth date and not in the future
+- **THEN** the dated measurement is recorded for the selected offspring
+
+#### Scenario: Owner submits a pre-birth or future measurement date
+
+- **WHEN** the owner submits a weight with a date before the litter's birth or after the current date
+- **THEN** the entry is rejected
+- **AND** no measurement is recorded
 
 #### Scenario: Invalid weight is rejected
 
@@ -86,6 +97,27 @@ The app SHALL show the litter owner all recorded weight measurements for an offs
 
 - **WHEN** a requester asks to view weight measurements for an offspring in a litter they do not own
 - **THEN** the request returns the same not-found behavior used for an inaccessible or missing offspring
+
+### Requirement: Present individual offspring weight trends
+
+The app SHALL present weight trends per offspring in the detailed view of a litter, without combining different offspring into a single weight trend.
+
+#### Scenario: Breeder views trends for a litter with multiple measured offspring
+
+- **WHEN** a breeder opens the detailed weight view for a litter with measurements for multiple offspring
+- **THEN** each offspring's measurements are distinguishable as that offspring's own trend
+- **AND** the breeder can identify the offspring associated with a trend
+
+#### Scenario: Breeder views weight trends for a litter younger than one week
+
+- **WHEN** the litter is less than seven days old
+- **THEN** the weight trend's age scale is labeled in days
+
+#### Scenario: Breeder views weight trends for a litter at least one week old
+
+- **WHEN** the litter is seven or more days old
+- **THEN** the weight trend's age scale is labeled in weeks
+- **AND** exact measurement dates remain available in the detailed weight history
 
 ### Requirement: List offspring oldest-added first
 

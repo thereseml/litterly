@@ -2,12 +2,19 @@ export type LitterInput = {
   species: 'cat' | 'dog'; name: string; born_on: string; count: number;
   mother_name: string | null; father_name: string | null; notes: string | null;
 };
-export type Litter = LitterInput & { id: string; owner_id: string; created_at: string };
+export type LitterStatus = 'active' | 'archived';
+export type Litter = LitterInput & { id: string; owner_id: string; created_at: string; status: LitterStatus };
 export type PetSex = 'male' | 'female';
 export type PetInput = { name: string; sex: PetSex; notes: string | null };
 export type Pet = PetInput & { id: string; litter_id: string; created_at: string; updated_at: string };
 export type WeightMeasurementInput = { pet_id: string; weight_grams: number };
 export type WeightMeasurement = WeightMeasurementInput & { id: string; measured_on: string; created_at: string };
+export type DashboardPet = Pick<Pet, 'id' | 'litter_id' | 'name'> & { measurements: WeightMeasurement[] };
+export type DashboardLitter = Litter & {
+  pets: DashboardPet[];
+  latestWeighIn: { measuredOn: string; measuredCount: number; totalPets: number } | null;
+};
+export type DashboardPage = { litters: DashboardLitter[]; nextOffset: number | null };
 export type BreederProfile = { kennel_name: string | null };
 export type BreederProfileInput = { kennel_name: string | null };
 

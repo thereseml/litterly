@@ -4,7 +4,7 @@ import { createPreviewAwareApi } from './preview-api';
 import { uiPreviewMode } from './ui-preview';
 
 export { ApiError, errorKey } from './api-client';
-export type { Litter, LitterInput, Pet, PetInput, PetSex, WeightMeasurement, WeightMeasurementInput } from './api-client';
+export type { DashboardLitter, DashboardPage, DashboardPet, Litter, LitterInput, LitterStatus, Pet, PetInput, PetSex, WeightMeasurement, WeightMeasurementInput } from './api-client';
 
 const liveApi = createApiClient({
   baseUrl: apiUrl,
