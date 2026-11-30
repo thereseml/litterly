@@ -23,6 +23,9 @@ operations:
     guidance:
       - Read the relevant README and any applicable AGENTS.md before changing code.
       - Preserve existing authentication, ownership checks, and RLS guarantees unless the approved change explicitly requires otherwise.
+      - Add or update automated tests for changed behavior, including relevant normal flows and boundary/error cases.
+      - Before reporting implementation complete, follow the project-verify skill at .opencode/skills/project-verify/SKILL.md; report any manual or database checks that could not be run.
   archive:
     guidance:
       - Sync completed capability changes into openspec/specs before archiving.
+      - Run the project-verify skill at .opencode/skills/project-verify/SKILL.md before archiving and do not claim unrun checks passed.
