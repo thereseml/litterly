@@ -5,20 +5,22 @@ import { Pressable as GluestackPressable } from '../../../../components/ui/press
 import { Text } from '../../../../components/ui/text';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { api, errorKey, type Litter, type Pet } from '../../../lib/api';
+import { api, errorKey, type DashboardPet, type Litter, type Pet, type WeightMeasurement } from '../../../lib/api';
 import { formatDate } from '../../../lib/litters';
 import { Button, colors, Field, Loading, Metadata, Notice, Page, SectionHeading, styles } from '../../../components/ui';
 import { validateWeightMeasurements, weightMeasurementEntries, type WeightDraft } from '../../../lib/weights';
+import { WeightTrendChart } from '../../../components/weight-trend-chart';
 
 export default function LitterDetails() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <Page><Details key={id} id={id} /></Page>;
+  const { id, openWeights } = useLocalSearchParams<{ id: string; openWeights?: string }>();
+  return <Page><Details key={id} id={id} openWeights={openWeights === '1'} /></Page>;
 }
 
-function Details({ id }: { id: string }) {
+function Details({ id, openWeights }: { id: string; openWeights: boolean }) {
   const { t, i18n } = useTranslation();
   const [litter, setLitter] = useState<Litter | null>(null);
   const [pets, setPets] = useState<Pet[]>([]);
+  const [weightMeasurements, setWeightMeasurements] = useState<WeightMeasurement[]>([]);
   const [weightModalVisible, setWeightModalVisible] = useState(false);
   const [weightDate, setWeightDate] = useState('');
   const [weightDrafts, setWeightDrafts] = useState<WeightDraft[]>([]);
@@ -27,6 +29,7 @@ function Details({ id }: { id: string }) {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const submittingWeight = useRef(false);
+  const openWeightsOnLoad = useRef(openWeights);
   const [sheetDragY] = useState(() => new Animated.Value(0));
   const weightPanResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -48,20 +51,31 @@ function Details({ id }: { id: string }) {
     void Promise.all([
       api<{ litter: Litter }>(`/litters/${encodeURIComponent(id)}`),
       api<{ pets: Pet[] }>(`/litters/${encodeURIComponent(id)}/pets`),
-    ]).then(([{ litter }, { pets: nextPets }]) => {
-      if (active) { setLitter(litter); setPets(nextPets); }
+      api<{ measurements: WeightMeasurement[] }>(`/litters/${encodeURIComponent(id)}/weight-measurements`),
+    ]).then(([{ litter }, { pets: nextPets }, { measurements }]) => {
+      if (active) {
+        setLitter(litter); setPets(nextPets); setWeightMeasurements(measurements);
+        if (openWeightsOnLoad.current) {
+          openWeightsOnLoad.current = false;
+          configureWeightModal(nextPets);
+        }
+      }
     }).catch((cause) => { if (active) setError(errorKey(cause)); });
     return () => { active = false; };
   // Retry replaces the focused request and its cancellation guard.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, revision]));
 
-  function openWeightModal() {
+  function configureWeightModal(availablePets: Pet[]) {
     sheetDragY.setValue(0);
     setWeightDate(new Date().toISOString().slice(0, 10));
-    setWeightDrafts(pets.map(({ id: petId }) => ({ pet_id: petId, value: '' })));
+    setWeightDrafts(availablePets.map(({ id: petId }) => ({ pet_id: petId, value: '' })));
     setWeightError('');
     setWeightModalVisible(true);
+  }
+
+  function openWeightModal() {
+    configureWeightModal(pets);
   }
 
   function closeWeightModal() {
@@ -72,14 +86,17 @@ function Details({ id }: { id: string }) {
 
   async function saveWeights() {
     if (submittingWeight.current) return;
-    const invalid = validateWeightMeasurements(weightDate.trim(), weightDrafts);
+    if (!litter) return;
+    const invalid = validateWeightMeasurements(weightDate.trim(), weightDrafts, litter.born_on);
     if (invalid) { setWeightError(invalid); return; }
     submittingWeight.current = true;
     setWeightBusy(true); setWeightError('');
     try {
-      await api(`/litters/${encodeURIComponent(id)}/weight-measurements`, {
+      const { measurements: createdMeasurements } = await api<{ measurements: WeightMeasurement[] }>(`/litters/${encodeURIComponent(id)}/weight-measurements`, {
         measured_on: weightDate.trim(), measurements: weightMeasurementEntries(weightDrafts),
       });
+      setWeightMeasurements((current) => [...current, ...createdMeasurements]
+        .sort((a, b) => a.measured_on.localeCompare(b.measured_on) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)));
       sheetDragY.setValue(0);
       setWeightModalVisible(false);
     } catch (cause) { setWeightError(errorKey(cause)); }
@@ -99,6 +116,17 @@ function Details({ id }: { id: string }) {
       <Metadata label={t('litters.father')} value={litter.father_name || t('litters.noParent')} />
     </Card>
     {!!litter.notes && <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm"><Text style={styles.eyebrow}>{t('litters.notes')}</Text><Text style={styles.subtitle}>{litter.notes}</Text></Card>}
+    <Card className="mb-6 gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
+      <SectionHeading title={t('weights.history')} />
+      {weightMeasurements.length === 0
+        ? <Text style={styles.subtitle}>{t('weights.empty')}</Text>
+        : <WeightTrendChart bornOn={litter.born_on} pets={pets.map((pet): DashboardPet => ({
+          id: pet.id,
+          litter_id: pet.litter_id,
+          name: pet.name,
+          measurements: weightMeasurements.filter((measurement) => measurement.pet_id === pet.id),
+        }))} />}
+    </Card>
     <View style={[styles.section, { marginTop: 24 }]}>
       <View style={styles.row}>
         <View style={{ flex: 1 }}><SectionHeading title={t('pets.section')} description={t('pets.registeredCount', { registered: pets.length, total: litter.count, kind: t(litter.species === 'cat' ? 'pets.kittens' : 'pets.puppies').toLocaleLowerCase() })} /></View>

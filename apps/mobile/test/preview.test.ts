@@ -25,6 +25,16 @@ test('empty and sample fixtures are deterministic and isolated per preview insta
   assert.deepEqual((await newEmpty<{ litters: unknown[] }>('/litters')).litters, []);
 });
 
+test('sample dashboard groups recent measurements as separate offspring trends', async () => {
+  const preview = createPreviewApi('sample');
+  const page = await preview<{
+    litters: { pets: { id: string; measurements: { pet_id: string }[] }[]; latestWeighIn: { measuredCount: number } | null }[];
+  }>('/dashboard');
+  assert.equal(page.litters[0].pets.length, 3);
+  assert.ok(page.litters[0].pets.every((pet) => pet.measurements.length === 2));
+  assert.equal(page.litters[0].latestWeighIn?.measuredCount, 3);
+});
+
 test('preview fixtures support litter, pet, weight, and profile updates in memory', async () => {
   const preview = createPreviewApi('empty');
   const { litter } = await preview<{ litter: { id: string } }>('/litters', {

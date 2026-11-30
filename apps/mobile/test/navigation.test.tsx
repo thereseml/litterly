@@ -3,8 +3,9 @@ import { userEvent } from '@testing-library/react-native';
 import type { ComponentType } from 'react';
 import { Text } from 'react-native';
 import AppLayout from '../src/app/(app)/_layout';
+import Overview from '../src/app/(app)/index';
 import ProfileScreen from '../src/app/(app)/profile';
-import LitterList from '../src/app/(app)/index';
+import LitterList from '../src/app/(app)/litters';
 import NewLitter from '../src/app/(app)/litters/new';
 import LitterDetails from '../src/app/(app)/litters/[id]';
 import PetDetails from '../src/app/(app)/litters/[id]/pets/[petId]/index';
@@ -35,7 +36,8 @@ const EmptyRoute = () => null;
 
 const routes: Record<string, ComponentType> = {
   '(app)/_layout': AppLayout,
-  '(app)/index': LitterList,
+  '(app)/index': Overview,
+  '(app)/litters': LitterList,
   '(app)/litters/new': NewLitter,
   '(app)/litters/[id]': () => <Text>Litter details</Text>,
   '(app)/litters/[id]/pets/new': AddPets,
@@ -69,6 +71,75 @@ test('opens the profile from a nested screen and returns with back navigation', 
   expect(screen).toHavePathname('/profile');
   await testRouter.back('/litters/litter-id');
   expect(screen.getByText('Litter details')).toBeOnTheScreen();
+});
+
+test('bottom navigation switches between overview and the litter registry', async () => {
+  mockApi.mockResolvedValue({ litters: [], nextOffset: null });
+  await renderRouter(routes, { initialUrl: '/' });
+  const overviewTab = screen.getByRole('tab', { name: 'navigation.overview' });
+  expect(overviewTab.props.accessibilityState).toMatchObject({ selected: true });
+  await fireEvent.press(screen.getByRole('tab', { name: 'navigation.litters' }));
+  expect(await screen.findByText('litters.emptyTitle')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('tab', { name: 'navigation.overview' }));
+  expect(overviewTab.props.accessibilityState).toMatchObject({ selected: true });
+});
+
+test('overview shows individual trends and opens weight entry for the selected litter', async () => {
+  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null, status: 'active' };
+  const pet = { id: 'pet-1', litter_id: litter.id, name: 'Luna', sex: 'female', notes: null, created_at: litter.created_at, updated_at: litter.created_at };
+  const measurements = [{ id: 'weight-1', pet_id: pet.id, weight_grams: 120, measured_on: '2024-03-02', created_at: '2024-03-02T10:00:00Z' }];
+  mockApi.mockImplementation((path: string) => {
+    if (path.startsWith('/dashboard')) return Promise.resolve({
+      litters: [{ ...litter, pets: [{ id: pet.id, litter_id: pet.litter_id, name: pet.name, measurements }], latestWeighIn: { measuredOn: '2024-03-02', measuredCount: 1, totalPets: 1 } }],
+      nextOffset: null,
+    });
+    if (path === `/litters/${litter.id}`) return Promise.resolve({ litter });
+    if (path === `/litters/${litter.id}/pets`) return Promise.resolve({ pets: [pet] });
+    return Promise.resolve({ measurements: [] });
+  });
+  await renderRouter(weightRoutes, { initialUrl: '/' });
+  expect(await screen.findByText('Vårkullen')).toBeOnTheScreen();
+  expect(screen.getByLabelText('weights.chartAccessibility 1')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'weights.addButton' }));
+  expect(await screen.findByLabelText('weights.date *')).toBeOnTheScreen();
+  expect(mockApi).toHaveBeenCalledWith(`/litters/${litter.id}`);
+  expect(mockApi).toHaveBeenCalledWith(`/litters/${litter.id}/pets`);
+});
+
+test('overview explains unmeasured litters and loads further active litter cards', async () => {
+  const litter = { id: 'litter-id', species: 'dog', name: 'Valpkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null, status: 'active', pets: [], latestWeighIn: null };
+  const nextLitter = { ...litter, id: 'next-litter-id', name: 'Nästa valpkull' };
+  mockApi.mockImplementation((path: string) => path.includes('offset=50')
+    ? Promise.resolve({ litters: [nextLitter], nextOffset: null })
+    : Promise.resolve({ litters: [litter], nextOffset: 50 }));
+  await renderRouter(routes, { initialUrl: '/' });
+  expect(await screen.findByText('Valpkullen')).toBeOnTheScreen();
+  expect(screen.getAllByText('weights.empty').length).toBeGreaterThan(0);
+  expect(screen.queryByLabelText(/weights.chartAccessibility/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'litters.loadMore' }));
+  expect(await screen.findByText('Nästa valpkull')).toBeOnTheScreen();
+});
+
+test('litter detail identifies each offspring trend accessibly', async () => {
+  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null, status: 'active' };
+  const pets = [
+    { id: 'pet-1', litter_id: litter.id, name: 'Luna', sex: 'female', notes: null, created_at: litter.created_at, updated_at: litter.created_at },
+    { id: 'pet-2', litter_id: litter.id, name: 'Sixten', sex: 'male', notes: null, created_at: litter.created_at, updated_at: litter.created_at },
+  ];
+  const measurements = [
+    { id: 'weight-1', pet_id: 'pet-1', weight_grams: 120, measured_on: '2024-03-02', created_at: '2024-03-02T10:00:00Z' },
+    { id: 'weight-2', pet_id: 'pet-2', weight_grams: 128, measured_on: '2024-03-02', created_at: '2024-03-02T10:01:00Z' },
+  ];
+  mockApi.mockImplementation((path: string) => path === `/litters/${litter.id}`
+    ? Promise.resolve({ litter })
+    : path === `/litters/${litter.id}/pets`
+      ? Promise.resolve({ pets })
+      : Promise.resolve({ measurements }));
+  await renderRouter(weightRoutes, { initialUrl: `/litters/${litter.id}` });
+  expect(await screen.findByLabelText('weights.chartAccessibility 2')).toBeOnTheScreen();
+  expect(screen.getAllByText('Luna').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Sixten').length).toBeGreaterThan(0);
+  expect(mockApi).toHaveBeenCalledWith(`/litters/${litter.id}/weight-measurements`);
 });
 
 test('signs out locally from the profile and replaces the route with sign-in', async () => {
@@ -123,9 +194,11 @@ test('edits a pet with Gluestack controls and preserves the patch payload', asyn
 });
 
 test('litter card exposes species, name, date, and count before navigation', async () => {
-  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null };
-  mockApi.mockResolvedValue({ litters: [litter] });
-  await renderRouter(routes, { initialUrl: '/' });
+  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null, status: 'active' };
+  mockApi.mockImplementation((path: string) => path.includes('status=active')
+    ? Promise.resolve({ litters: [litter], nextOffset: null })
+    : Promise.resolve({ litters: [], nextOffset: null }));
+  await renderRouter(routes, { initialUrl: '/litters' });
   await screen.findByText('Vårkullen');
   expect(screen.getByText('LITTERS.CAT')).toBeOnTheScreen();
   expect(screen.getByText(/litters\.born/)).toBeOnTheScreen();
@@ -137,13 +210,43 @@ test('litter card exposes species, name, date, and count before navigation', asy
 });
 
 test('empty litter state explains the next step and opens litter registration', async () => {
-  mockApi.mockResolvedValue({ litters: [] });
-  await renderRouter(routes, { initialUrl: '/' });
+  mockApi.mockResolvedValue({ litters: [], nextOffset: null });
+  await renderRouter(routes, { initialUrl: '/litters' });
   expect(await screen.findByText('litters.emptyTitle')).toBeOnTheScreen();
   expect(screen.getByText('litters.emptyBody')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'litters.new' }));
 
   expect(screen).toHavePathname('/litters/new');
+});
+
+test('Kullar keeps active litters first, paginates each status, and supports archive and reactivate', async () => {
+  const active = { id: 'active-id', species: 'cat', name: 'Aktiva kullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null, status: 'active' };
+  const nextActive = { ...active, id: 'next-id', name: 'Nästa aktiva kull' };
+  const archived = { ...active, id: 'archived-id', name: 'Arkiverade kullen', status: 'archived' };
+  let currentStatus: 'active' | 'archived' = 'active';
+  mockApi.mockImplementation((path: string, body?: { status: 'active' | 'archived' }, method?: string) => {
+    if (method === 'PATCH') {
+      currentStatus = body!.status;
+      return Promise.resolve({ litter: { ...active, status: currentStatus } });
+    }
+    if (path.includes('status=active')) {
+      const offset = Number(new URLSearchParams(path.split('?')[1]).get('offset') ?? 0);
+      return Promise.resolve({ litters: currentStatus === 'active' ? offset === 0 ? [active] : [nextActive] : [], nextOffset: currentStatus === 'active' && offset === 0 ? 50 : null });
+    }
+    return Promise.resolve({ litters: currentStatus === 'archived' ? [{ ...active, status: 'archived' }, archived] : [archived], nextOffset: null });
+  });
+  await renderRouter(routes, { initialUrl: '/litters' });
+  await screen.findByText('Aktiva kullen');
+  await screen.findByText('Arkiverade kullen');
+  expect(screen.getAllByText(/litters\.(activeSection|archivedSection)/).map((item) => item.props.children)).toEqual([
+    'litters.activeSection', 'litters.archivedSection',
+  ]);
+  await fireEvent.press(screen.getByRole('button', { name: 'litters.loadMore' }));
+  expect(await screen.findByText('Nästa aktiva kull')).toBeOnTheScreen();
+  await fireEvent.press(screen.getAllByRole('button', { name: 'litters.archive' })[0]);
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters/active-id', { status: 'archived' }, 'PATCH'));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'litters.reactivate' })[0]);
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters/active-id', { status: 'active' }, 'PATCH'));
 });
 
 test('creates a litter using the Gluestack fields and species choice', async () => {
@@ -179,11 +282,12 @@ test('records only entered weights from the shared-date litter modal', async () 
     { id: 'pet-1', litter_id: 'litter-id', name: 'Kattunge 1', sex: 'female', notes: null, created_at: '2024-03-01T00:00:00Z', updated_at: '2024-03-01T00:00:00Z' },
     { id: 'pet-2', litter_id: 'litter-id', name: 'Kattunge 2', sex: 'male', notes: null, created_at: '2024-03-01T00:00:00Z', updated_at: '2024-03-01T00:00:00Z' },
   ];
-  mockApi.mockImplementation((path: string) => path === '/litters/litter-id'
+  mockApi.mockImplementation((path: string, body?: object) => path === '/litters/litter-id'
     ? Promise.resolve({ litter })
     : path === '/litters/litter-id/pets'
       ? Promise.resolve({ pets })
-      : Promise.resolve({ measurements: [] }));
+      : body ? Promise.resolve({ measurements: [{ id: 'saved-weight', pet_id: 'pet-1', weight_grams: 125, measured_on: '2024-03-02', created_at: '2026-11-30T10:00:00Z' }] })
+        : Promise.resolve({ measurements: [] }));
   await renderRouter(weightRoutes, { initialUrl: '/litters/litter-id' });
   await fireEvent.press(await screen.findByRole('button', { name: 'weights.addButton' }));
   await screen.findByLabelText('weights.date *');
@@ -195,6 +299,24 @@ test('records only entered weights from the shared-date litter modal', async () 
   await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters/litter-id/weight-measurements', {
     measured_on: '2024-03-02', measurements: [{ pet_id: 'pet-1', weight_grams: 125 }],
   }));
+  expect(await screen.findByLabelText('weights.chartAccessibility 1')).toBeOnTheScreen();
+});
+
+test('weight modal rejects measurements before the litter birth date', async () => {
+  const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 1, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null, status: 'active' };
+  const pet = { id: 'pet-1', litter_id: litter.id, name: 'Luna', sex: 'female', notes: null, created_at: litter.created_at, updated_at: litter.created_at };
+  mockApi.mockImplementation((path: string) => path === `/litters/${litter.id}`
+    ? Promise.resolve({ litter })
+    : path === `/litters/${litter.id}/pets`
+      ? Promise.resolve({ pets: [pet] })
+      : Promise.resolve({ measurements: [] }));
+  await renderRouter(weightRoutes, { initialUrl: `/litters/${litter.id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'weights.addButton' }));
+  await fireEvent.changeText(await screen.findByLabelText('weights.date *'), '2024-02-29');
+  await fireEvent.changeText(screen.getByLabelText('Luna · weights.value (weights.grams)'), '120');
+  await fireEvent.press(screen.getByRole('button', { name: 'weights.save' }));
+  expect(await screen.findByText('weights.dateError')).toBeOnTheScreen();
+  expect(mockApi).not.toHaveBeenCalledWith(`/litters/${litter.id}/weight-measurements`, expect.objectContaining({ measured_on: '2024-02-29' }));
 });
 
 test('cancels the unsaved weight sheet without creating measurements', async () => {
@@ -216,11 +338,13 @@ test('cancels the unsaved weight sheet without creating measurements', async () 
 test('shows a translated error when saving weights fails', async () => {
   const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 1, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null };
   const pets = [{ id: 'pet-1', litter_id: 'litter-id', name: 'Kattunge 1', sex: 'female', notes: null, created_at: '2024-03-01T00:00:00Z', updated_at: '2024-03-01T00:00:00Z' }];
-  mockApi.mockImplementation((path: string) => path === '/litters/litter-id'
+  mockApi.mockImplementation((path: string, _body?: object, method?: string) => path === '/litters/litter-id'
     ? Promise.resolve({ litter })
     : path === '/litters/litter-id/pets'
       ? Promise.resolve({ pets })
-      : Promise.reject(new Error('network')));
+      : path.endsWith('/weight-measurements') && _body !== undefined
+        ? Promise.reject(new Error('network'))
+        : Promise.resolve({ measurements: [] }));
   await renderRouter(weightRoutes, { initialUrl: '/litters/litter-id' });
   await fireEvent.press(await screen.findByRole('button', { name: 'weights.addButton' }));
   await fireEvent.changeText(await screen.findByLabelText('Kattunge 1 · weights.value (weights.grams)'), '125');
