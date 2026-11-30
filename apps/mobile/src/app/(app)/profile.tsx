@@ -4,7 +4,7 @@ import { Card } from '../../../components/ui/card';
 import { Text } from '../../../components/ui/text';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Field, Loading, Notice, Page, styles } from '../../components/ui';
+import { Button, Field, Loading, Notice, Page, SectionHeading, styles } from '../../components/ui';
 import { api, errorKey } from '../../lib/api';
 import type { BreederProfile } from '../../lib/api-client';
 import { useAuth } from '../../lib/auth';
@@ -13,7 +13,7 @@ import { supabase } from '../../lib/supabase';
 
 export default function Profile() {
   const { t } = useTranslation();
-  const { session } = useAuth();
+  const { session, previewEmail, previewMode } = useAuth();
   const [kennelName, setKennelName] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -67,6 +67,7 @@ export default function Profile() {
   }
 
   async function signOut() {
+    if (previewMode) return;
     setSigningOut(true);
     setError('');
     try {
@@ -82,15 +83,14 @@ export default function Profile() {
   return <Page>
     <View style={[styles.section, { marginTop: 16 }]}>
       <Text style={styles.eyebrow}>{t('profile.eyebrow')}</Text>
-      <Text style={styles.title}>{t('profile.title')}</Text>
-      <Text style={styles.subtitle}>{t('profile.intro')}</Text>
+      <SectionHeading title={t('profile.title')} description={t('profile.intro')} />
     </View>
     {loading ? <Loading /> : loadFailed ? <View style={styles.section}>
       <Notice error message={t(error)} />
       <Button title={t('common.retry')} onPress={() => setRevision(revision + 1)} secondary />
     </View> : <View style={styles.section}>
       <Card className="gap-4 rounded-[10px] border border-border bg-card p-5 shadow-sm">
-      <Field label={t('profile.email')} value={session?.user.email ?? ''} editable={false} keyboardType="email-address" />
+      <Field label={t('profile.email')} value={session?.user.email ?? previewEmail ?? ''} editable={false} keyboardType="email-address" />
       {!kennelName && <Text style={styles.subtitle}>{t('profile.empty')}</Text>}
       <Field label={t('profile.kennelName')} value={kennelName} onChangeText={(value) => { setKennelName(value); setSaved(false); }} maxLength={101} editable={!saving && !signingOut} returnKeyType="done" />
       {!!error && <Notice error message={t(error)} />}
@@ -98,8 +98,8 @@ export default function Profile() {
       <Button title={t('profile.save')} onPress={save} busy={saving} disabled={signingOut} />
       </Card>
     </View>}
-    <View style={{ marginTop: 8 }}>
+    {!previewMode && <View style={{ marginTop: 8 }}>
       <Button title={t('common.signOut')} onPress={signOut} busy={signingOut} secondary disabled={loading || saving} />
-    </View>
+    </View>}
   </Page>;
 }

@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { GluestackUIProvider } from '../components/ui/gluestack-ui-provider';
-import { Button, Field, Notice } from '../src/components/ui';
+import { Button, ChoiceGroup, Field, Notice } from '../src/components/ui';
 import SignIn from '../src/app/sign-in';
 import { supabase } from '../src/lib/supabase';
 
@@ -38,6 +38,26 @@ test('shared controls expose field labels and hints, alerts, and disabled busy a
   const save = view.getByRole('button', { name: 'Save' });
   await fireEvent.press(save);
   expect(onPress).not.toHaveBeenCalled();
+});
+
+test('choice groups expose selected and disabled states to assistive technology', async () => {
+  const onChange = jest.fn();
+  const view = await render(<GluestackUIProvider mode="light">
+    <ChoiceGroup label="Species" value="cat" onChange={onChange} options={[
+      { value: 'cat', label: 'Cat' }, { value: 'dog', label: 'Dog' },
+    ]} />
+    <ChoiceGroup label="Disabled" value="dog" disabled onChange={onChange} options={[
+      { value: 'cat', label: 'Other cat' }, { value: 'dog', label: 'Other dog' },
+    ]} />
+  </GluestackUIProvider>);
+
+  expect(view.getByRole('radio', { name: 'Cat' }).props.accessibilityState).toEqual({ checked: true, disabled: false });
+  expect(view.getByRole('radio', { name: 'Dog' }).props.accessibilityState).toEqual({ checked: false, disabled: false });
+  expect(view.getByRole('radio', { name: 'Other dog' }).props.accessibilityState).toEqual({ checked: true, disabled: true });
+  await fireEvent.press(view.getByRole('radio', { name: 'Dog' }));
+  expect(onChange).toHaveBeenCalledWith('dog');
+  await fireEvent.press(view.getByRole('radio', { name: 'Other cat' }));
+  expect(onChange).toHaveBeenCalledTimes(1);
 });
 
 test('sign-in preserves email-code send and verify behavior', async () => {

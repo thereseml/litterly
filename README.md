@@ -40,6 +40,16 @@ The Gluestack UI v5/NativeWind v5 release-candidate peer ranges currently requir
 
 The app uses Tailwind classes through NativeWind v5. Theme color tokens are defined in `apps/mobile/global.css`, while copied component source is owned and customized in `apps/mobile/components/ui`. Use the Gluestack CLI to add additional components; review its generated Metro, Babel, CSS, and entry changes rather than rerunning initialization over existing configuration.
 
+### Mobile UI Patterns
+
+Shared screen composition belongs in `apps/mobile/src/components/ui.tsx`: `Page` provides safe-area, keyboard, and scrolling behavior; `SectionHeading` and `Metadata` establish content hierarchy; `ChoiceGroup` owns selectable radio styling and accessible checked/disabled states; and `Button`, `Field`, `Notice`, and `Loading` wrap common interactions. Use app-owned Gluestack components from `apps/mobile/components/ui` for visible text, controls, and cards. React Native `View` and platform containers remain appropriate for layout, safe areas, scrolling, keyboard avoidance, animation, and the accessible weight sheet. Keep theme colors and Inter typography in `apps/mobile/global.css` and `apps/mobile/src/components/ui.tsx`, and keep Swedish product copy in `apps/mobile/src/locales/sv.json`.
+
+#### Local Visual Preview
+
+For visual checks without signing in or changing hosted data, set `EXPO_PUBLIC_UI_PREVIEW=sample` (or `empty`) in `apps/mobile/.env`, then restart Expo. The preview is honored only in development: `sample` supplies in-memory litters, pets, profile, and weight history; `empty` starts with no litters. Route mutations stay in memory and reset on reload. Preview mode bypasses Supabase auth and the network API; remove the flag to verify normal auth/API behavior.
+
+The root `postinstall` applies the temporary `react-native-css` React Native Web origin-guard patch in `patches/`. Keep the installed dependency version aligned with the patch filename; remove the patch and `patch-package` hook after an upstream release includes both guards.
+
 Create `apps/api/.env` and `apps/mobile/.env` using their `.env.example` files. These files are ignored by Git. Set the Supabase URL to `https://blnxhqyweeutxqmggoph.supabase.co` and use that project's publishable key. The Fastify API runs locally at `http://localhost:3001` during development:
 
 ```dotenv

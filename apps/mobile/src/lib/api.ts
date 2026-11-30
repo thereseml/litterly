@@ -1,10 +1,12 @@
 import { createApiClient } from './api-client';
 import { apiUrl, supabase } from './supabase';
+import { createPreviewAwareApi } from './preview-api';
+import { uiPreviewMode } from './ui-preview';
 
 export { ApiError, errorKey } from './api-client';
 export type { Litter, LitterInput, Pet, PetInput, PetSex, WeightMeasurement, WeightMeasurementInput } from './api-client';
 
-export const api = createApiClient({
+const liveApi = createApiClient({
   baseUrl: apiUrl,
   getAccessToken: async () => {
     const { data, error } = await supabase.auth.getSession();
@@ -12,3 +14,5 @@ export const api = createApiClient({
     return data.session?.access_token ?? null;
   },
 });
+
+export const api = createPreviewAwareApi(uiPreviewMode, liveApi);

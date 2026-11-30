@@ -5,6 +5,7 @@
   "workspaces": ["apps/*"],
   "engines": { "node": ">=22.13.0" },
   "scripts": {
+    "postinstall": "patch-package",
     "mobile": "npm run start -w @litterly/mobile",
     "web": "npm run web -w @litterly/mobile",
     "api": "npm run dev -w @litterly/api",
@@ -12,7 +13,7 @@
     "lint": "npm run lint -w @litterly/mobile",
     "test": "npm run test --workspaces --if-present"
   },
-  "devDependencies": { "typescript": "6.0.3" },
+  "devDependencies": { "patch-package": "8.0.1", "typescript": "6.0.3" },
   "overrides": {
     "minimatch@>=7 <11.0.1": "11.0.8",
     "lightningcss": "1.30.1"

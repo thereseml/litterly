@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Button as GluestackButton, ButtonText as GluestackButtonText } from '../../../../../../components/ui/button';
 import { Card } from '../../../../../../components/ui/card';
-import { Pressable } from '../../../../../../components/ui/pressable';
 import { Text } from '../../../../../../components/ui/text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, colors, Field, Loading, Notice, Page, styles } from '../../../../../components/ui';
+import { Button, ChoiceGroup, colors, Field, Loading, Notice, Page, SectionHeading, styles } from '../../../../../components/ui';
 import { api, errorKey, type Litter, type PetInput, type PetSex } from '../../../../../lib/api';
 import { suggestedPetName, validatePets } from '../../../../../lib/pets';
 
@@ -77,14 +76,12 @@ function BulkForm({ litterId }: { litterId: string }) {
       <Text style={{ fontFamily: 'Inter', color: colors.muted, fontSize: 12 }}>{t('common.required')}</Text>
     </View>
     {drafts.map((draft, index) => <Card key={index} className="mb-6 gap-4 rounded-[10px] border border-border bg-card p-5 shadow-sm">
-      <View style={styles.row}><Text style={styles.eyebrow}>{t('pets.animalNumber', { number: index + 1 })}</Text>
+      <View style={styles.row}><Text style={styles.cardTitle}>{t('pets.animalNumber', { number: index + 1 })}</Text>
         {drafts.length > 1 && <GluestackButton variant="ghost" size="sm" accessibilityLabel={t('pets.remove')} isDisabled={busy} onPress={() => setDrafts((current) => current.filter((_, position) => position !== index))} className="h-auto min-h-8 px-1"><GluestackButtonText style={{ color: colors.primary }}>{t('pets.remove')}</GluestackButtonText></GluestackButton>}
       </View>
       <Field label={`${t('pets.name')} *`} value={draft.name} onChangeText={(name) => change(index, { name })} maxLength={100} editable={!busy} />
-      <Text style={styles.label}>{t('pets.sex')} *</Text>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        {(['female', 'male'] as const).map((sex) => <Pressable key={sex} accessibilityRole="radio" accessibilityState={{ checked: draft.sex === sex, disabled: busy }} disabled={busy} onPress={() => change(index, { sex })} className={`min-h-12 flex-1 items-center justify-center rounded-md border p-3 ${draft.sex === sex ? 'border-primary bg-[#F3EEE8]' : 'border-border bg-card'}`}><Text style={[styles.label, { color: draft.sex === sex ? colors.primary : colors.muted }]}>{t(`pets.${sex}`)}</Text></Pressable>)}
-      </View>
+      <ChoiceGroup label={`${t('pets.sex')} *`} value={draft.sex} disabled={busy} onChange={(sex) => change(index, { sex })} options={(['female', 'male'] as const).map((sex) => ({ value: sex, label: t(`pets.${sex}`) }))} />
+      <SectionHeading title={t('litters.optionalDetails')} />
       <Field label={`${t('pets.notes')} (${t('common.optional')})`} value={draft.notes} onChangeText={(notes) => change(index, { notes })} maxLength={2000} multiline editable={!busy} />
     </Card>)}
     {drafts.length < 30 && <Button title={t('pets.addAnother')} secondary disabled={busy} onPress={() => setDrafts((current) => [...current, { name: suggestedPetName(litter.species, registered + current.length + 1), sex: '', notes: '' }])} />}

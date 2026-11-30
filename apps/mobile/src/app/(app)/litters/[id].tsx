@@ -7,7 +7,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, errorKey, type Litter, type Pet } from '../../../lib/api';
 import { formatDate } from '../../../lib/litters';
-import { Button, colors, Field, Loading, Notice, Page, styles } from '../../../components/ui';
+import { Button, colors, Field, Loading, Metadata, Notice, Page, SectionHeading, styles } from '../../../components/ui';
 import { validateWeightMeasurements, weightMeasurementEntries, type WeightDraft } from '../../../lib/weights';
 
 export default function LitterDetails() {
@@ -94,17 +94,14 @@ function Details({ id }: { id: string }) {
       <Text style={styles.cardTitle}>{t(`litters.${litter.species}Count`, { count: litter.count })}</Text>
     </View>
     <Card className="mb-6 gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
-      <Text style={styles.eyebrow}>{t('litters.parents')}</Text>
-      <Text style={styles.label}>{t('litters.mother')}</Text><Text style={styles.subtitle}>{litter.mother_name || t('litters.noParent')}</Text>
-      <Text style={styles.label}>{t('litters.father')}</Text><Text style={styles.subtitle}>{litter.father_name || t('litters.noParent')}</Text>
+      <SectionHeading title={t('litters.parents')} />
+      <Metadata label={t('litters.mother')} value={litter.mother_name || t('litters.noParent')} />
+      <Metadata label={t('litters.father')} value={litter.father_name || t('litters.noParent')} />
     </Card>
     {!!litter.notes && <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm"><Text style={styles.eyebrow}>{t('litters.notes')}</Text><Text style={styles.subtitle}>{litter.notes}</Text></Card>}
     <View style={[styles.section, { marginTop: 24 }]}>
       <View style={styles.row}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.eyebrow}>{t('pets.section')}</Text>
-          <Text style={styles.cardTitle}>{t('pets.registeredCount', { registered: pets.length, total: litter.count, kind: t(litter.species === 'cat' ? 'pets.kittens' : 'pets.puppies').toLocaleLowerCase() })}</Text>
-        </View>
+        <View style={{ flex: 1 }}><SectionHeading title={t('pets.section')} description={t('pets.registeredCount', { registered: pets.length, total: litter.count, kind: t(litter.species === 'cat' ? 'pets.kittens' : 'pets.puppies').toLocaleLowerCase() })} /></View>
       </View>
       {pets.length === 0 ? <Text style={styles.subtitle}>{t('pets.empty')}</Text> : pets.map((pet) => <GluestackPressable key={pet.id} accessibilityRole="button" accessibilityLabel={pet.name} onPress={() => router.push(`/litters/${litter.id}/pets/${pet.id}`)} className="rounded-[10px] active:opacity-75">
         <Card className="rounded-[10px] border border-border bg-card p-5 shadow-sm"><View style={styles.row}><Text style={styles.cardTitle}>{pet.name}</Text><Text style={styles.label}>{t(`pets.${pet.sex}`)}</Text></View></Card>
@@ -119,7 +116,7 @@ function Details({ id }: { id: string }) {
             <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.secondary }} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
-            <View style={styles.row}>
+            <View style={[styles.row, { flexWrap: 'wrap' }]}>
               <Text style={styles.title}>{t('weights.modalTitle')}</Text>
               <GluestackPressable accessibilityRole="button" accessibilityLabel={t('common.close')} disabled={weightBusy} onPress={closeWeightModal} hitSlop={10}>
                 <Text style={[styles.label, { color: colors.primary }]}>{t('common.close')}</Text>

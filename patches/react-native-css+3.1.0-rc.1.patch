@@ -1,0 +1,80 @@
+diff --git a/node_modules/react-native-css/dist/commonjs/babel/import-plugin.js b/node_modules/react-native-css/dist/commonjs/babel/import-plugin.js
+index 3690c16..ecdf25b 100644
+--- a/node_modules/react-native-css/dist/commonjs/babel/import-plugin.js
++++ b/node_modules/react-native-css/dist/commonjs/babel/import-plugin.js
+@@ -16,7 +16,7 @@ function _default({
+   const thisModuleDist = (0, _path.resolve)(packageRoot, "dist") + _path.sep;
+   const thisModuleSrc = (0, _path.resolve)(packageRoot, "src") + _path.sep;
+   function isFromThisModule(filename) {
+-    return filename.startsWith(thisModuleDist) || filename.startsWith(thisModuleSrc);
++    return filename.startsWith(thisModuleDist) || filename.startsWith(thisModuleSrc) || filename.includes(`${_path.sep}react-native-web${_path.sep}`);
+   }
+   return {
+     name: "Rewrite react-native to react-native-css",
+@@ -110,4 +110,4 @@ function _default({
+     }
+   };
+ }
+-//# sourceMappingURL=import-plugin.js.map
+\ No newline at end of file
++//# sourceMappingURL=import-plugin.js.map
+diff --git a/node_modules/react-native-css/dist/commonjs/metro/resolver.js b/node_modules/react-native-css/dist/commonjs/metro/resolver.js
+index 314ffa1..6cbbe20 100644
+--- a/node_modules/react-native-css/dist/commonjs/metro/resolver.js
++++ b/node_modules/react-native-css/dist/commonjs/metro/resolver.js
+@@ -36,7 +36,7 @@ function webResolver(resolver, context, moduleName, platform) {
+   const resolution = resolver(context, moduleName, platform);
+   if (
+   // Don't include our internal files
+-  isFromThisModule(context.originModulePath) ||
++  isFromThisModule(context.originModulePath) || context.originModulePath.includes(`${_nodePath.sep}react-native-web${_nodePath.sep}`) ||
+   // Only operate on source files
+   resolution.type !== "sourceFile" ||
+   // Skip anything that isn't importing from `react-native-web`
+@@ -55,4 +55,4 @@ function webResolver(resolver, context, moduleName, platform) {
+   }
+   return resolver(context, `react-native-css/components/${module}`, platform);
+ }
+-//# sourceMappingURL=resolver.js.map
+\ No newline at end of file
++//# sourceMappingURL=resolver.js.map
+diff --git a/node_modules/react-native-css/dist/module/babel/import-plugin.js b/node_modules/react-native-css/dist/module/babel/import-plugin.js
+index 7b58a13..6d5b317 100644
+--- a/node_modules/react-native-css/dist/module/babel/import-plugin.js
++++ b/node_modules/react-native-css/dist/module/babel/import-plugin.js
+@@ -12,7 +12,7 @@ export default function ({
+   const thisModuleDist = resolve(packageRoot, "dist") + sep;
+   const thisModuleSrc = resolve(packageRoot, "src") + sep;
+   function isFromThisModule(filename) {
+-    return filename.startsWith(thisModuleDist) || filename.startsWith(thisModuleSrc);
++    return filename.startsWith(thisModuleDist) || filename.startsWith(thisModuleSrc) || filename.includes(`${sep}react-native-web${sep}`);
+   }
+   return {
+     name: "Rewrite react-native to react-native-css",
+@@ -106,4 +106,4 @@ export default function ({
+     }
+   };
+ }
+-//# sourceMappingURL=import-plugin.js.map
+\ No newline at end of file
++//# sourceMappingURL=import-plugin.js.map
+diff --git a/node_modules/react-native-css/dist/module/metro/resolver.js b/node_modules/react-native-css/dist/module/metro/resolver.js
+index 8d1c73b..b0c1ee8 100644
+--- a/node_modules/react-native-css/dist/module/metro/resolver.js
++++ b/node_modules/react-native-css/dist/module/metro/resolver.js
+@@ -31,7 +31,7 @@ export function webResolver(resolver, context, moduleName, platform) {
+   const resolution = resolver(context, moduleName, platform);
+   if (
+   // Don't include our internal files
+-  isFromThisModule(context.originModulePath) ||
++  isFromThisModule(context.originModulePath) || context.originModulePath.includes(`${sep}react-native-web${sep}`) ||
+   // Only operate on source files
+   resolution.type !== "sourceFile" ||
+   // Skip anything that isn't importing from `react-native-web`
+@@ -50,4 +50,4 @@ export function webResolver(resolver, context, moduleName, platform) {
+   }
+   return resolver(context, `react-native-css/components/${module}`, platform);
+ }
+-//# sourceMappingURL=resolver.js.map
+\ No newline at end of file
++//# sourceMappingURL=resolver.js.map
