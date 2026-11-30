@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Card } from '../../../../components/ui/card';
-import { Pressable } from '../../../../components/ui/pressable';
 import { Text } from '../../../../components/ui/text';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { api, errorKey, type Litter, type LitterInput } from '../../../lib/api';
 import { validateLitter } from '../../../lib/litters';
-import { Button, colors, Field, Notice, Page, styles } from '../../../components/ui';
+import { Button, ChoiceGroup, colors, Field, Notice, Page, SectionHeading, styles } from '../../../components/ui';
 
 export default function NewLitter() {
   const { t } = useTranslation();
@@ -39,13 +38,12 @@ export default function NewLitter() {
     <Text style={styles.subtitle}>{t('litters.formIntro')}</Text>
     <Text style={{ fontFamily: 'Inter', color: colors.muted, fontSize: 12 }}>{t('common.required')}</Text>
   </View><Card className="mb-6 gap-4 rounded-[10px] border border-border bg-card p-5 shadow-sm">
-    <Text style={styles.label}>{t('litters.species')} *</Text>
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      {(['cat', 'dog'] as const).map((value) => <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: species === value, disabled: busy }} disabled={busy} onPress={() => setSpecies(value)} className={`min-h-12 flex-1 items-center justify-center rounded-md border p-3 ${species === value ? 'border-primary bg-[#F3EEE8]' : 'border-border bg-card'}`}><Text style={[styles.label, { color: species === value ? colors.primary : colors.muted }]}>{t(`litters.${value}`)}</Text></Pressable>)}
-    </View>
+    <SectionHeading title={t('litters.requiredDetails')} />
+    <ChoiceGroup label={`${t('litters.species')} *`} value={species} disabled={busy} onChange={setSpecies} options={(['cat', 'dog'] as const).map((value) => ({ value, label: t(`litters.${value}`) }))} />
     <Field label={`${t('litters.name')} *`} value={name} onChangeText={setName} placeholder={t('litters.namePlaceholder')} maxLength={100} editable={!busy} />
     <Field label={`${t('litters.bornOn')} *`} value={bornOn} onChangeText={setBornOn} placeholder={t('litters.dateHint')} hint={t('litters.dateHint')} maxLength={10} autoCapitalize="none" keyboardType="numbers-and-punctuation" editable={!busy} />
     <Field label={`${t('litters.count')} *`} value={count} onChangeText={setCount} keyboardType="number-pad" maxLength={2} editable={!busy} />
+    <SectionHeading title={t('litters.optionalDetails')} description={t('common.optional')} />
     <Field label={`${t('litters.mother')} (${t('common.optional')})`} value={mother} onChangeText={setMother} maxLength={100} editable={!busy} />
     <Field label={`${t('litters.father')} (${t('common.optional')})`} value={father} onChangeText={setFather} maxLength={100} editable={!busy} />
     <Field label={`${t('litters.notes')} (${t('common.optional')})`} value={notes} onChangeText={setNotes} placeholder={t('litters.notesPlaceholder')} maxLength={2000} multiline editable={!busy} />

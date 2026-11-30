@@ -8,6 +8,7 @@ import { Text as GluestackText } from '../../components/ui/text';
 import { Textarea, TextareaInput } from '../../components/ui/textarea';
 import { Alert, AlertText } from '../../components/ui/alert';
 import { Spinner } from '../../components/ui/spinner';
+import { Pressable } from '../../components/ui/pressable';
 
 export const colors = {
   paper: '#FAF8F5',
@@ -59,6 +60,40 @@ export function Page({ children }: PropsWithChildren) {
       </ScrollView>
     </KeyboardAvoidingView>
   </SafeAreaView>;
+}
+
+export function SectionHeading({ title, description }: { title: string; description?: string }) {
+  return <View style={{ gap: 4 }}>
+    <GluestackText style={styles.cardTitle}>{title}</GluestackText>
+    {description ? <GluestackText style={styles.subtitle}>{description}</GluestackText> : null}
+  </View>;
+}
+
+export function Metadata({ label, value }: { label: string; value: string }) {
+  return <View style={{ gap: 2 }}>
+    <GluestackText style={styles.label}>{label}</GluestackText>
+    <GluestackText style={styles.subtitle}>{value}</GluestackText>
+  </View>;
+}
+
+export function ChoiceGroup<T extends string>({ label, options, value, onChange, disabled = false }: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T | '';
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  return <View style={{ gap: 8 }}>
+    <GluestackText style={styles.label}>{label}</GluestackText>
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      {options.map((option) => {
+        const selected = value === option.value;
+        return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={() => onChange(option.value)} className={`min-h-12 flex-1 items-center justify-center rounded-md border p-3 ${selected ? 'border-primary bg-[#F3EEE8]' : 'border-border bg-card'}`}>
+          <GluestackText style={[styles.label, { color: selected ? colors.primary : colors.muted }]}>{option.label}</GluestackText>
+        </Pressable>;
+      })}
+    </View>
+  </View>;
 }
 
 export function Button({ title, onPress, busy = false, secondary = false, disabled = false }: {

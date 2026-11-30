@@ -13,15 +13,15 @@ import { GluestackUIProvider } from '../../components/ui/gluestack-ui-provider';
 import '../../global.css';
 
 function Navigator() {
-  const { session, loading } = useAuth();
+  const { session, loading, previewMode } = useAuth();
   const { t } = useTranslation();
-  if (!configured) return <Page><Text style={styles.title}>{t('errors.setupTitle')}</Text><Notice message={t('errors.setupBody')} /></Page>;
+  if (!configured && !previewMode) return <Page><Text style={styles.title}>{t('errors.setupTitle')}</Text><Notice message={t('errors.setupBody')} /></Page>;
   if (loading) return <Loading />;
   return <Stack screenOptions={{ headerStyle: { backgroundColor: colors.paper }, headerTintColor: colors.primary, headerTitleStyle: { fontFamily: 'Inter', fontSize: 16, fontWeight: '600', color: colors.ink }, headerShadowVisible: false, contentStyle: { backgroundColor: colors.paper }, headerBackTitle: t('common.back') }}>
-    <Stack.Protected guard={!!session}>
+    <Stack.Protected guard={!!session || !!previewMode}>
       <Stack.Screen name="(app)" options={{ headerShown: false }} />
     </Stack.Protected>
-    <Stack.Protected guard={!session}>
+    <Stack.Protected guard={!session && !previewMode}>
       <Stack.Screen name="sign-in" options={{ title: t('common.brand'), headerShown: false }} />
     </Stack.Protected>
   </Stack>;

@@ -4,7 +4,7 @@ import { Card } from '../../../../../../../components/ui/card';
 import { Text } from '../../../../../../../components/ui/text';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Loading, Notice, Page, styles } from '../../../../../../components/ui';
+import { Button, Loading, Metadata, Notice, Page, SectionHeading, styles } from '../../../../../../components/ui';
 import { api, errorKey, type Pet, type WeightMeasurement } from '../../../../../../lib/api';
 import { formatDate } from '../../../../../../lib/litters';
 
@@ -39,11 +39,11 @@ function Details({ litterId, petId }: { litterId: string; petId: string }) {
     <Text style={styles.eyebrow}>{t('pets.detailsEyebrow')}</Text>
     <Text style={styles.title}>{pet.name}</Text>
     <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
-      <Text style={styles.label}>{t('pets.sex')}</Text><Text style={styles.subtitle}>{t(`pets.${pet.sex}`)}</Text>
-      {pet.notes ? <><Text style={styles.label}>{t('pets.notes')}</Text><Text style={styles.subtitle}>{pet.notes}</Text></> : null}
+      <Metadata label={t('pets.sex')} value={t(`pets.${pet.sex}`)} />
+      {pet.notes ? <Metadata label={t('pets.notes')} value={pet.notes} /> : null}
     </Card>
     <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
-      <Text style={styles.eyebrow}>{t('weights.history')}</Text>
+      <SectionHeading title={t('weights.history')} />
       {measurements.length === 0
         ? <Text style={styles.subtitle}>{t('weights.empty')}</Text>
         : measurements.map((measurement) => <View key={measurement.id} style={styles.row}>

@@ -28,7 +28,7 @@ jest.mock('../src/lib/supabase', () => ({
 }));
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'sv' } }),
+  useTranslation: () => ({ t: (key: string, options?: { count?: number; date?: string }) => options?.date ? `${key} ${options.date}` : options?.count !== undefined ? `${key} ${options.count}` : key, i18n: { language: 'sv' } }),
 }));
 
 const EmptyRoute = () => null;
@@ -99,7 +99,7 @@ test('registers a pet with Gluestack fields and sex selection', async () => {
   await screen.findByLabelText('pets.name *');
   await fireEvent.changeText(screen.getByLabelText('pets.name *'), 'Kattunge Sol');
   await fireEvent.press(screen.getByRole('radio', { name: 'pets.male' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'pets.saveCount' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'pets.saveCount 1' }));
 
   await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/litters/litter-id/pets', {
     pets: [{ name: 'Kattunge Sol', sex: 'male', notes: null }],
@@ -122,19 +122,36 @@ test('edits a pet with Gluestack controls and preserves the patch payload', asyn
   }, 'PATCH'));
 });
 
-test('opens a litter from its Gluestack card', async () => {
+test('litter card exposes species, name, date, and count before navigation', async () => {
   const litter = { id: 'litter-id', species: 'cat', name: 'Vårkullen', born_on: '2024-03-01', count: 2, owner_id: 'owner-id', created_at: '2024-03-01T00:00:00Z', mother_name: null, father_name: null, notes: null };
   mockApi.mockResolvedValue({ litters: [litter] });
   await renderRouter(routes, { initialUrl: '/' });
   await screen.findByText('Vårkullen');
-  await fireEvent.press(screen.getByRole('button', { name: 'Vårkullen' }));
+  expect(screen.getByText('LITTERS.CAT')).toBeOnTheScreen();
+  expect(screen.getByText(/litters\.born/)).toBeOnTheScreen();
+  expect(screen.getByText('litters.catCount 2')).toBeOnTheScreen();
+  const card = screen.getByRole('button', { name: /Vårkullen.*litters\.cat.*litters\.born.*litters\.catCount 2/ });
+  await fireEvent.press(card);
 
   expect(screen).toHavePathname('/litters/litter-id');
+});
+
+test('empty litter state explains the next step and opens litter registration', async () => {
+  mockApi.mockResolvedValue({ litters: [] });
+  await renderRouter(routes, { initialUrl: '/' });
+  expect(await screen.findByText('litters.emptyTitle')).toBeOnTheScreen();
+  expect(screen.getByText('litters.emptyBody')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'litters.new' }));
+
+  expect(screen).toHavePathname('/litters/new');
 });
 
 test('creates a litter using the Gluestack fields and species choice', async () => {
   mockApi.mockResolvedValue({ litter: { id: 'litter-id' } });
   await renderRouter(routes, { initialUrl: '/litters/new' });
+  expect(await screen.findByText('litters.requiredDetails')).toBeOnTheScreen();
+  expect(screen.getByText('litters.optionalDetails')).toBeOnTheScreen();
+  expect(screen.getByLabelText('litters.mother (common.optional)')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'litters.dog' }));
   await fireEvent.changeText(screen.getByLabelText('litters.name *'), 'Sommarkullen');
   await fireEvent.changeText(screen.getByLabelText('litters.bornOn *'), '2024-06-01');
@@ -145,6 +162,15 @@ test('creates a litter using the Gluestack fields and species choice', async () 
     species: 'dog', name: 'Sommarkullen', born_on: '2024-06-01', count: 2,
     mother_name: null, father_name: null, notes: null,
   }));
+});
+
+test('litter form keeps required validation and does not submit invalid data', async () => {
+  await renderRouter(routes, { initialUrl: '/litters/new' });
+  await screen.findByText('litters.requiredDetails');
+  await fireEvent.press(screen.getByRole('button', { name: 'common.save' }));
+
+  expect(await screen.findByText('litters.nameError')).toBeOnTheScreen();
+  expect(mockApi).not.toHaveBeenCalledWith('/litters', expect.anything());
 });
 
 test('records only entered weights from the shared-date litter modal', async () => {

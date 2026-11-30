@@ -37,8 +37,9 @@ export default function LitterList() {
       <Text style={styles.eyebrow}>{t('litters.emptyLabel')}</Text>
       <Text style={styles.cardTitle}>{t('litters.emptyTitle')}</Text>
       <Text style={styles.subtitle}>{t('litters.emptyBody')}</Text>
+      <Button title={t('litters.new')} onPress={() => router.push('/litters/new')} />
     </Card> : <View style={styles.section}>
-      {litters.map((litter) => <Pressable key={litter.id} accessibilityRole="button" accessibilityLabel={litter.name} onPress={() => router.push(`/litters/${litter.id}`)} className="rounded-[10px] active:opacity-75">
+      {litters.map((litter) => <Pressable key={litter.id} accessibilityRole="button" accessibilityLabel={`${litter.name}, ${t(`litters.${litter.species}`)}, ${t('litters.born', { date: formatDate(litter.born_on, i18n.language) })}, ${t(`litters.${litter.species}Count`, { count: litter.count })}`} onPress={() => router.push(`/litters/${litter.id}`)} className="rounded-[10px] active:opacity-75">
         <Card className="gap-3 rounded-[10px] border border-border bg-card p-5 shadow-sm">
         <Text style={styles.eyebrow}>{t(`litters.${litter.species}`).toLocaleUpperCase(i18n.language)}</Text>
         <Text style={styles.cardTitle}>{litter.name}</Text>
@@ -48,8 +49,8 @@ export default function LitterList() {
       </Pressable>)}
       {litters.length === 100 && <Text style={styles.subtitle}>{t('litters.limit')}</Text>}
     </View>}
-    <View style={{ gap: 12, marginTop: 8 }}>
+    {!loading && !error && litters.length > 0 && <View style={{ gap: 12, marginTop: 8 }}>
       <Button title={t('litters.new')} onPress={() => router.push('/litters/new')} />
-    </View>
+    </View>}
   </Page>;
 }

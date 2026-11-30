@@ -1,7 +1,8 @@
 import 'react-native-url-polyfill/auto';
-import { createClient, processLock } from '@supabase/supabase-js';
+import { createClient, processLock, type SupabaseClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { uiPreviewMode } from './ui-preview';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -20,6 +21,10 @@ const storage = {
     : SecureStore.deleteItemAsync(name),
 };
 
-export const supabase = createClient(url || 'http://127.0.0.1:55421', key || 'not-configured', {
+const disabledPreviewClient = new Proxy({}, {
+  get() { throw new Error('Supabase is disabled while the local UI preview is active.'); },
+}) as SupabaseClient;
+
+export const supabase = uiPreviewMode ? disabledPreviewClient : createClient(url || 'http://127.0.0.1:55421', key || 'not-configured', {
   auth: { storage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, lock: processLock },
 });
